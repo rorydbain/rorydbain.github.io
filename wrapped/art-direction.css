@@ -67,3 +67,29 @@ body .device:is(.locked,.family-scroll-device,.wa-scroll-device){margin:0 auto;w
 .device .story .family-overview>.family-own-stat dd,.device .wa-tallies:has(:nth-child(5))>:is(:nth-child(2),:nth-child(3)) dd{color:var(--action)}
 .device .share-ring{position:absolute;width:clamp(25px,7vw,42px);height:auto;top:21px;right:2px;color:var(--pop)}
 @media(max-width:385px){.device .share-ring{display:none}}
+/* Type, graphics and message samples keep their own scale in the thread. */
+.device .family-chart-block{box-shadow:none;padding:0;gap:12px}
+.device .family-chart-choose,.device .chat-visual .visual-picker{margin:0;justify-content:space-between;font-size:.95rem;color:var(--ink);font-weight:550;letter-spacing:-.02em}
+.device .family-chart-choose select,.device .chat-visual .visual-picker select{font-size:1rem;font-weight:550;min-height:44px;background:var(--soft);border:0;border-radius:13px;color:var(--action);padding:8px 11px;max-width:70%}
+.device .family-bars{gap:12px}
+.device .family-bars li,.device .family-link-list li{font-size:.91rem;letter-spacing:-.014em;color:var(--ink)}
+.device .family-link-list li{background:var(--soft);padding:10px 12px}
+.device .family-bars progress{height:11px}
+.device .family-number-chip,.device .wa-tag-metric{background:var(--soft);padding:13px;border-radius:16px}
+.device .family-number-chip strong,.device .wa-tag-metric strong{color:var(--action);line-height:1.04}
+.device .family-number-chip span,.device .wa-tag-metric span,.device .wa-tag-metric small{color:var(--quiet);font-size:.84rem}
+.device .family-number-chip .family-convo-time{font-size:clamp(1.02rem,5vw,1.65rem)}
+.device .family-message-body{background:#e9e9eb;font-size:1.04rem;line-height:1.25;letter-spacing:-.018em;border-radius:19px 19px 19px 5px;padding:8px 13px}
+.device .family-message.is-own .family-message-body{background:#006fe7;border-radius:19px 19px 5px 19px}
+.device .family-message small{font-size:.78rem;color:var(--quiet);letter-spacing:-.01em}
+.device .family-reaction-stage{padding:25px 10px 19px;border-radius:32px}
+.device .family-reaction-orb{width:128px;height:128px;font-size:5.2rem}
+.device .wa-quote.wa-other{background:#f0f3f2;box-shadow:none}
+.device .wa-quote.wa-own{box-shadow:none}
+.device .wa-feed-laugh .wa-laugh-emoji{background:transparent;font-size:clamp(3.75rem,16vw,5.25rem);width:auto;height:auto;line-height:1.18;transform:rotate(-9deg)}
+.device .wa-hero-stat strong{font-size:clamp(1.7rem,7.1vw,2.8rem);line-height:1.03;letter-spacing:-.05em;color:var(--action)}
+@media(prefers-reduced-motion:reduce){
+  .device .annual-stamp g,.device:is(.family-scroll-device,.wa-scroll-device)>header::after{animation:none}
+  .device:is(.family-scroll-device,.wa-scroll-device)>header::after{display:none}
+  .device .family-cover .family-viewer button{transition:none}
+}
