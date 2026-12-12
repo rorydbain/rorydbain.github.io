@@ -1,0 +1,36 @@
+.chat-visual{--viz-ink:#174b88;--viz-color:#2674d9;--viz-soft:#edf4ff;--viz-line:#d8e6f7;color:#152338}
+body[data-app=whatsapp] .chat-visual{--viz-ink:#124b38;--viz-color:#158458;--viz-soft:#e9f8ef;--viz-line:#cfe5d6}
+.chat-visual .visual-detail,.chat-visual .visual-readout{font-size:.92rem;line-height:1.45;color:#45566c;margin:8px 0 0}
+.chat-visual .visual-readout{min-height:1.5em;margin-top:13px;font-variant-numeric:tabular-nums}
+.chat-visual .visual-picker{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:17px 0 12px;color:#45566c;font-size:.88rem;font-weight:650}
+.chat-visual .visual-picker select{font:inherit;color:#182b42;background:white;max-width:70%;border:1px solid var(--viz-line);border-radius:11px;padding:8px 12px;min-height:38px}
+.chat-visual button:focus-visible,.chat-visual select:focus-visible{outline:2px solid var(--viz-color);outline-offset:3px}
+.chat-visual .visual-cloud{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;align-items:center;gap:4px 11px;min-height:125px;padding:15px 10px}
+.chat-visual .visual-surface{padding:10px 12px 12px;border-radius:20px;background:var(--viz-soft)}
+.chat-visual .visual-avatar{display:grid;place-items:center;overflow:hidden;border-radius:50%;width:45px;height:45px;margin:3px auto 0}
+.chat-visual .visual-avatar img{width:100%;height:100%;object-fit:cover}
+.chat-visual .visual-word{appearance:none;display:inline-block;padding:2px 0;border:0;background:none;color:var(--viz-ink);font:800 clamp(1.05rem,calc(.9rem + var(--word)*5vw),2.6rem)/1.01 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.055em;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+.chat-visual .visual-word:nth-child(3n+1){color:var(--viz-color)}
+.chat-visual .visual-word[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.chat-visual .visual-calendar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px 9px;margin:19px 0 8px}
+.chat-visual .visual-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.chat-visual .visual-month-label{font-size:.76rem;display:block;margin-bottom:4px;color:#45566c}
+.chat-visual .visual-day,.chat-visual .visual-day-blank,.chat-visual .visual-day-future{display:block;width:100%;aspect-ratio:1;border:0;padding:0;border-radius:1.5px;min-height:0}
+.chat-visual .visual-day{background:#e8ecf1;cursor:pointer}
+.chat-visual .visual-day.has-count{background:color-mix(in srgb,var(--viz-color) calc(var(--level)*100%),#edf2f7)}
+.chat-visual .visual-day[aria-pressed=true]{outline:1.5px solid var(--viz-ink);outline-offset:1px}
+.chat-visual .visual-fingerprint{padding:1px;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none}
+.chat-visual .visual-fingerprint li{display:grid;align-content:start;justify-items:center;gap:3px;background:white;border-radius:13px;padding:10px 2px;color:var(--viz-ink)}
+.chat-visual .visual-reaction{font-size:clamp(1.6rem,6vw,2.25rem);line-height:1.22}
+.chat-visual .visual-fingerprint strong{font-variant-numeric:tabular-nums;font-size:1.15rem;line-height:1.1}
+.chat-visual .visual-fingerprint small{font-size:.73rem}
+.chat-visual .visual-chord{display:block;width:min(100%,320px);margin:14px auto 10px}
+.chat-visual .visual-ribbon{transition:opacity .2s ease}
+.chat-visual .visual-chord-controls{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chat-visual .visual-chip{font:650 .83rem/1.1 -apple-system,system-ui,sans-serif;color:#21324a;background:var(--viz-soft);border:1px solid var(--viz-line);border-radius:100px;padding:8px 10px;cursor:pointer}
+.chat-visual .visual-chip:not([data-name=''])::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--chip);margin-right:5px}
+.chat-visual .visual-chip[aria-pressed=true]{outline:1px solid var(--viz-color);background:white}
+.chat-visual .visual-pairs{list-style:none;margin:5px 0 0;padding:0}
+.chat-visual .visual-pairs li{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--viz-line);font-size:.85rem}
+@media(max-width:500px){.chat-visual .visual-calendar{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.chat-visual .visual-ribbon{transition:none}}
