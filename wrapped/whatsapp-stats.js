@@ -59,7 +59,7 @@ export function analyseWhatsApp(raw, title, order='dmy') {
   if(!dated)throw Error('No WhatsApp timestamps found. Use the .txt chat export.');
   if(!inYear||!n)throw Error('No 2026 messages found. Check the export and date order.');
   if(otherDates>0)throw Error('Some timestamp-like lines couldn’t be read. Check the date order and export format.');
-  if(people.size>48)throw Error('This preview supports up to 48 speakers per group.');
+  if(people.size>120)throw Error('This preview supports up to 120 speakers per group.');
   const reserved=new Set([...people.keys()].map(x=>x.toLowerCase()));
   const taken=new Set();let anon=0;
   const displayName=(name)=>{

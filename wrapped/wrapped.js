@@ -58,7 +58,7 @@ function tidyWhatsApp(v) {
   const validEmoji = e => typeof e==='string' && e.length<=36 && /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(e);
   if(!v || !string(v.title,70) || !integer(v.totalMessages) || !integer(v.activeDays) ||
     !validDay(v.from) || !validDay(v.through) || v.from>v.through || !Array.isArray(v.people) ||
-    !v.people.length || v.people.length>48 || v.people.some(p=>!validName(p?.name)||!integer(p.messages))) throw Error('That doesn’t look like a WhatsApp summary.');
+    !v.people.length || v.people.length>120 || v.people.some(p=>!validName(p?.name)||!integer(p.messages))) throw Error('That doesn’t look like a WhatsApp summary.');
   const top = (x,valid,max) => x && integer(x.count) && x.count>0 && Array.isArray(x.values) && x.values.some(valid)
     ? {values:x.values.filter(valid).slice(0,max),count:x.count} : null;
   const people = v.people.map(p=>({name:string(p.name),messages:p.messages,
@@ -87,7 +87,7 @@ async function transformBytes(bytes,stream,limit) {
 async function lock(v) {
   const code=encode(crypto.getRandomValues(new Uint8Array(16)));
   const iv=crypto.getRandomValues(new Uint8Array(12));
-  const raw=utf8.encode(JSON.stringify(v)), compressed=Boolean(v.family&&globalThis.CompressionStream);
+  const raw=utf8.encode(JSON.stringify(v)), compressed=Boolean((v.family||isWhatsApp)&&globalThis.CompressionStream);
   const bytes=compressed?await transformBytes(raw,new CompressionStream('gzip'),16000):raw;
   const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(code),bytes));
   const payload=new Uint8Array(iv.length+cipher.length);
