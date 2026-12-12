@@ -1,3 +1,4 @@
+import { tidyFindMyJoke, findMyJokeCards, drawFindMyJokeArt } from './find-my-joke.js';
 import { tidyFamily, familyCards, drawFamilyArt, avatar } from './family-cards.js';
 import { analyseWhatsApp } from './whatsapp-stats.js';
 const app = document.body.dataset.app;
@@ -40,7 +41,7 @@ function tidyMessages(v) {
 }
 function tidyFindMy(v) {
   if (!v || !string(v.name) || !string(v.mostViewed) || !string(v.unusual)) throw Error('Add the three display names first.');
-  return {name:string(v.name),mostViewed:string(v.mostViewed),mostViewedLine:string(v.mostViewedLine,100)||sampleFindMy.mostViewedLine,unusual:string(v.unusual),unusualLine:string(v.unusualLine,100)||sampleFindMy.unusualLine};
+  return {name:string(v.name),mostViewed:string(v.mostViewed),mostViewedLine:string(v.mostViewedLine,100)||sampleFindMy.mostViewedLine,unusual:string(v.unusual),unusualLine:string(v.unusualLine,100)||sampleFindMy.unusualLine,joke:tidyFindMyJoke(v.joke)};
 }
 const whatsappSample = {
   title:groupTitle, totalMessages:2048, from:'2026-01-08', through:'2026-12-12', activeDays:183,
@@ -95,7 +96,7 @@ async function transformBytes(bytes,stream,limit) {
 async function lock(v) {
   const code=encode(crypto.getRandomValues(new Uint8Array(16)));
   const iv=crypto.getRandomValues(new Uint8Array(12));
-  const raw=utf8.encode(JSON.stringify(v)), compressed=Boolean((v.family||isWhatsApp)&&globalThis.CompressionStream);
+  const raw=utf8.encode(JSON.stringify(v)), compressed=Boolean((v.family||v.joke||isWhatsApp)&&globalThis.CompressionStream);
   const bytes=compressed?await transformBytes(raw,new CompressionStream('gzip'),16000):raw;
   const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(code),bytes));
   const payload=new Uint8Array(iv.length+cipher.length);
@@ -167,6 +168,7 @@ function whatsappCards(s) {
 }
 const cardsFor = () => isMessages ? messageCards(data) : isWhatsApp ? whatsappCards(data) : findCards(data);
 function findCards(s) {
+  if(s.joke)return findMyJokeCards(s);
   return [
     ['Find My · 2026',s.name+', you kept an eye on things.','A completely fictional year in People.'],
     ['Most Viewed',s.mostViewed,s.mostViewedLine],
@@ -195,9 +197,12 @@ function select(i, focused) {
 function render() {
   const cards=cardsFor();
   const [eyebrow,main,detail,art]=cards[index];
+  if(!isChat&&art?.type!=='find-joke'){document.body.classList.remove('fm-joke-theme');$('.map-device')?.removeAttribute('data-fm-tier');}
+
   $('.device').dataset.slide=index;
   const story=$('.story'); story.replaceChildren();
   if(isWhatsApp) $('.wa-header strong').textContent=data.title;
+  if(isWhatsApp&&mode==='gift'){renderWhatsAppFeed(story,cards);return;}
   const family=isMessages ? data.family : null;
   if(family){renderFamilyFeed(story,family,cards);return;}
   if(isMessages && $('.device').classList.contains('family-scroll-device')){
@@ -215,6 +220,7 @@ function render() {
   story.append(element('h1',isChat?'bubble right metric':'metric',main));
   if(isWhatsApp&&art)drawWhatsAppArt(story,art);
   if(detail)story.append(element('p',isChat?'bubble left detail':'detail',detail));
+  if(art?.type==='find-joke')drawFindMyJokeArt(story,art,data);
   if(isWhatsApp && index===0) {
     const label=element('label','who-picker','Who are you? (Optional)');
     const picker=element('select');
@@ -242,6 +248,78 @@ function render() {
   next.disabled=Boolean(family&&!person);
   $('.controls').replaceChildren(back,element('span','page-count',`${index+1} of ${cards.length}`),next);
 }
+let waEntered=false;
+function renderWhatsAppFeed(story,cards){
+  const device=$('.device'),header=$('.wa-header');
+  device.classList.add('wa-scroll-device');story.classList.add('wa-feed');
+  story.removeAttribute('aria-live');story.removeAttribute('aria-atomic');
+  $('.progress').replaceChildren();$('.controls').replaceChildren();
+  let switcher=header.querySelector('.wa-switch');
+  if(!switcher){
+    switcher=button('',()=>{waEntered=false;render();window.scrollTo(0,0);$('.wa-entry select')?.focus();},'wa-switch');
+    header.append(switcher);
+  }
+  switcher.hidden=!waEntered;switcher.textContent=person||'Group view';switcher.setAttribute('aria-label','Change viewer');
+  if(!waEntered){
+    const cover=element('section','wa-entry');
+    const crest=element('span','wa-crest','◠');crest.setAttribute('aria-hidden','true');
+    const label=element('label','who-picker','Who are you? (Optional)');const select=element('select');
+    const none=element('option','','Just show the group');none.value='';select.append(none);
+    const sorted=[...data.people].sort((a,b)=>a.name.localeCompare(b.name,'en-GB',{numeric:true}));
+    for(const p of sorted){const option=element('option','',p.name);option.value=p.name;select.append(option);}
+    select.value=person;
+    label.append(select);
+    const enter=button('Open stats',()=>{person=select.value;waEntered=true;render();window.scrollTo(0,0);$('#wa-overview')?.focus({preventScroll:true});},'wa-open');
+    cover.append(crest,element('p','eyebrow','WhatsApp · 2026'),element('h1','metric',data.title+' Wrapped'),label,enter);
+    story.append(cover);return;
+  }
+  const info=element('section','wa-feed-section wa-overview');info.id='wa-overview';info.tabIndex=-1;
+  info.append(element('p','wa-section-tag',data.title),element('h1','metric','Overview'));
+  const tally=element('dl','wa-tallies');
+  const self=data.people.find(p=>p.name===person);
+  const fields=[['Total messages',count(data.totalMessages)],['Days with messages',count(data.activeDays)],['People who sent a message',count(data.people.length)]];
+  if(self)fields.splice(1,0,['Your messages',count(self.messages)],['Your share',new Intl.NumberFormat('en-GB',{style:'percent',maximumFractionDigits:1}).format(self.messages/data.totalMessages)]);
+  for(const [label,value] of fields){const field=element('div');field.append(element('dt','',label),element('dd','',value));tally.append(field);}
+  info.append(tally);story.append(info);
+  const show=(a,metricTitle)=>{
+    const [label,main,detail,art]=a;
+    const block=element('section','wa-feed-section'+(art?.type==='wa-laugh'?' wa-feed-laugh':''));
+    if(art?.type==='wa-laugh'){
+      block.append(element('p','wa-section-tag','Reactions and replies'),element('h2','metric',label));
+      const badge=element('div','wa-hero-stat');const icon=element('span','wa-laugh-emoji',art.kind==='reply'?'🤣':'😂');icon.setAttribute('aria-hidden','true');
+      badge.append(icon,element('strong','',main));block.append(badge);
+    }else{
+      block.append(element('h2','metric',label));
+      if(label!==main&&(!art||art.type!=='wa-monthly')){
+        const pic=/emoji/i.test(label)?' wa-emoji-value':'';
+        block.append(element('div',(metricTitle?'wa-hero-value':'wa-hero-value sub-value')+pic,main));
+      }
+    }
+    if(art)drawWhatsAppArt(block,art);
+    if(detail)block.append(element('p','detail',detail));
+    story.append(block);
+  };
+  const timeCards=cards.filter(a=>['Messages by month','Busiest day'].includes(a[0]));
+  if(timeCards.length){
+    const panel=element('section','wa-feed-section wa-activity-block');
+    panel.append(element('h2','metric','Chat activity'));
+    const day=timeCards.find(a=>a[0]==='Busiest day');
+    if(day){const title=element('p','wa-tag-metric');title.append(element('span','','Busiest day'),element('strong','',day[1]+' · '+day[2]));panel.append(title);}
+    const monthly=timeCards.find(a=>a[3]?.type==='wa-monthly');if(monthly){panel.append(element('h3','','Messages by month'));drawWhatsAppArt(panel,monthly[3]);}
+    story.append(panel);
+  }
+  const senders=cards.filter(a=>['Most messages','Fewest messages'].includes(a[0]));
+  if(senders.length){
+    const panel=element('section','wa-feed-section wa-senders');
+    panel.append(element('h2','metric','Messages by person'));
+    for(const [label,value,detail] of senders){const row=element('div','wa-tag-metric');row.append(element('span','',label),element('strong','',value),element('small','',detail));panel.append(row);}
+    story.append(panel);
+  }
+  for(const card of cards.filter(a=>!['WhatsApp · 2026','Messages sent','Most messages','Fewest messages','Busiest day','Messages by month','Your messages','Message dates'].includes(a[0]))){
+    show(card,true);
+  }
+  story.append(button('Back to top',()=>{window.scrollTo(0,0);info.focus({preventScroll:true});},'wa-top'));
+}
 function drawWhatsAppArt(story,art){
   if(art.type==='wa-laugh'){
     const {item}=art,row=element('div','wa-quote '+(person&&item.name===person?'wa-own':'wa-other'));
@@ -254,7 +332,21 @@ function drawWhatsAppArt(story,art){
   if(art.type!=='wa-bars'&&art.type!=='wa-monthly')return;
   const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const rows=art.type==='wa-monthly'?art.values.map((n,i)=>[months[i],n]):art.rows;
-  const list=element('ul','family-bars wa-stats-bars');const max=Math.max(1,...rows.map(r=>r[1]));
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  if(art.type==='wa-monthly'){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 360 142');svg.setAttribute('class','wa-month-chart');svg.setAttribute('role','img');
+    svg.setAttribute('aria-label',rows.map(([m,n])=>m+': '+n).join(', '));
+    rows.forEach(([m,n],i)=>{
+      const x=30*i+5,h=92*n/max,r=document.createElementNS(ns,'rect');
+      Object.entries({x,y:111-h,width:20,height:h,rx:4,class:n===max?'wa-month-peak':'wa-month-bar'}).forEach(([k,v])=>r.setAttribute(k,v));svg.append(r);
+      for(const [t,y] of [[m,127],[count(n),105-h]]){
+        const text=document.createElementNS(ns,'text');text.setAttribute('x',x+10);text.setAttribute('y',y);text.textContent=t;svg.append(text);
+      }
+    });
+    story.append(svg);return;
+  }
+  const list=element('ul','family-bars wa-stats-bars');
   for(const [label,n] of rows){
     const row=element('li'),bar=element('progress');bar.max=max;bar.value=n;bar.setAttribute('aria-hidden','true');
     row.append(element('span','',label),bar,element('strong','',count(n)));list.append(row);
@@ -310,7 +402,7 @@ function renderFamilyFeed(story,family,cards) {
   story.append(button('Back to top',()=>{window.scrollTo(0,0);$('#family-overview')?.focus({preventScroll:true});},'family-top'));
 }
 document.addEventListener('keydown',e=>{
-  if((isMessages&&data.family)||(giftToken!==null && mode!=='gift')||/^(INPUT|TEXTAREA|BUTTON|SUMMARY|SELECT)$/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if((isWhatsApp&&mode==='gift')||(isMessages&&data.family)||(giftToken!==null && mode!=='gift')||/^(INPUT|TEXTAREA|BUTTON|SUMMARY|SELECT)$/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
   if(e.key==='ArrowLeft')select(index-1);
   if(e.key==='ArrowRight')select(index+1);
 });
