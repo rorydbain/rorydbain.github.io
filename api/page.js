@@ -21,6 +21,12 @@ export default async function page(req,res) {
   res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','private, no-cache, max-age=0');
   res.setHeader('Vercel-CDN-Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('X-Site-Region',process.env.VERCEL_REGION||'local');
-  waitUntil(recordPage(req,'/'+path,res.statusCode,'text/html','roryba.in'));
+  if (found && /^\/?wrapped(?:\/|$)/.test(found)) {
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Robots-Tag','noindex, nofollow');
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  } else {
+    waitUntil(recordPage(req,'/'+path,res.statusCode,'text/html','roryba.in'));
+  }
   return res.end(req.method==='HEAD'?undefined:body);
 }
