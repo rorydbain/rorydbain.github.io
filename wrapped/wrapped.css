@@ -21,3 +21,10 @@ body[data-app=whatsapp]{background:#e7ece8;--blue:#07694c;--line:#cbdad2;--muted
 .family-thread{display:grid;gap:10px;margin:6px 0}.family-message{display:flex;align-items:flex-end;gap:6px}.family-message>div{max-width:83%;min-width:0}.family-message.is-own{justify-content:flex-end}.family-message.is-own>div{text-align:right}.family-message small{display:block;color:#546782;font-size:.71rem;margin:0 8px 4px}.family-message-body{display:inline-block;text-align:left;background:#e7e8ee;color:#171923;padding:7px 11px;border-radius:15px 15px 15px 4px;margin:0;font-size:.88rem;line-height:1.38;overflow-wrap:anywhere;white-space:pre-wrap}.family-message.is-own .family-message-body{background:#007aff;color:#fff;border-radius:15px 15px 4px 15px}
 .family-note{margin:0;font-size:.75rem;color:#596980}
 @media(max-width:385px){.family-device .story{padding-inline:15px}.family-viewer button{min-width:51px}.family-bars li{font-size:.77rem;grid-template-columns:minmax(4.5rem,auto) 1fr auto}}
+.family-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:2px 0}
+.family-overview>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-height:75px;border-radius:13px;background:#f2f5f9;padding:9px 10px}
+.family-overview>div:first-child{grid-column:1/-1;background:#edf3fa}
+.family-overview>div.family-own-stat{background:#e8f3ff}
+.family-overview dt{font-size:.77rem;line-height:1.26;color:#3b4b62}
+.family-overview dd{margin:0;color:#141822;font-size:1.65rem;line-height:1.02;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.family-overview .family-own-stat dd{color:#005aba}

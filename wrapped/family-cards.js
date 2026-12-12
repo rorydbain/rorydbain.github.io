@@ -46,7 +46,7 @@ export function familyCards(s) {
   const rates=byValue(people.filter(p=>p.messages>0).map(p=>[p.name,Math.round(1000*p.received/p.messages)/10]));
   return [
     ['iMessage · 2026',x.title+' Wrapped','1 January to '+closed,{type:'viewer'}],
-    ['Messages and active days',fmt(total)+' messages',fmt(s.activeDays)+' days with a message'],
+    ['Family · 2026','Overview','1 January to '+closed,{type:'overview',total,activeDays:s.activeDays}],
     ['Busiest months',top+' was the busiest month',fmt(sorted[0][1])+' messages'+(sorted[1]?', followed by '+longMonths[months.indexOf(sorted[1][0])]+' with '+fmt(sorted[1][1])+'.':'.'),{type:'bars',rows:sorted.slice(0,3).map(([m,n])=>[longMonths[months.indexOf(m)],n])}],
     ['Messages per month','January to '+closed,'Counts by calendar month.',{type:'month',rows:twelve.slice(0,lastMonth+1)}],
     ['Monthly messages by person','Messages by person and month','Choose a person to see their monthly counts.',{type:'personMonths',people,values:x.monthly.slice(0,lastMonth+1)}],
@@ -86,6 +86,26 @@ function chart(make,values) {
 }
 export function drawFamilyArt(story,art,model,viewer,make) {
   if(!art||art.type==='viewer')return;
+  if(art.type==='overview'){
+    const mine=model.people.find(p=>p.name===viewer);
+    const countPeople=model.people.filter(p=>p.messages>0).length;
+    const percent=new Intl.NumberFormat('en-GB',{style:'percent',maximumFractionDigits:1});
+    const rows=[
+      ['Total messages sent in the chat',fmt(art.total)],
+      ['Total messages you sent',mine?fmt(mine.messages):'–'],
+      ['Your share of all messages',mine&&art.total?percent.format(mine.messages/art.total):'–'],
+      ['Total days with messages',fmt(art.activeDays)],
+      ['People who sent a message',fmt(countPeople)],
+    ];
+    const list=make('dl','family-overview');
+    rows.forEach(([label,value],i)=>{
+      const row=make('div',i===1||i===2?'family-own-stat':'');
+      row.append(make('dt','',label),make('dd','',value));list.append(row);
+    });
+    story.append(list);
+    story.append(make('p','family-note','Days with messages counts each date when anyone in the chat sent at least one message.'));
+    return;
+  }
   if(art.type==='month'){story.append(chart(make,art.rows));return;}
   if(art.type==='personMonths'){
     const label=make('label','family-chart-choose','Person'),select=make('select'),box=make('div');
