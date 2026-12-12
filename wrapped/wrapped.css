@@ -80,3 +80,4 @@ body[data-app=whatsapp]{background:#e7ece8;--blue:#07694c;--line:#cbdad2;--muted
 .family-top{background:#e8f3ff;border:0;border-radius:22px;color:#075bc5;align-self:center;font-size:.8rem;font-weight:650;padding:9px 18px}
 @media(min-width:650px){.family-scroll-device .family-feed{padding-inline:25px}.family-scroll-device .messages-header{padding-inline:24px}}
 @media(max-width:350px){.family-scroll-device .family-feed{padding-inline:9px}.family-feed-section{padding-inline:11px}.family-cover{padding-inline:9px}.family-cover .family-viewer button{min-width:42px;font-size:.66rem}}
+.family-scroll-device .family-feed.family-choosing{min-height:calc(100svh - 55px);justify-content:center;padding-bottom:max(24px,env(safe-area-inset-bottom))}

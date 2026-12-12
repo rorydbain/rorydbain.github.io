@@ -225,31 +225,32 @@ function renderFamilyFeed(story,family,cards) {
   group.classList.add('family-group-icon');group.replaceChildren(avatar(element,family.title,family.photo));
   let change=header.querySelector('.family-viewer-change');
   if(!change){change=button('',()=>{
-    const menu=$('.family-cover');menu.scrollIntoView({block:'start'});menu.querySelector('button').focus({preventScroll:true});
+    person='';render();window.scrollTo(0,0);$('.family-viewer button')?.focus({preventScroll:true});
   },'family-viewer-change');header.append(change);}
   change.hidden=!person;change.textContent=person?'Viewing as '+person:'';
+  change.setAttribute('aria-label',person?'Change viewer (currently '+person+')':'Change viewer');
   $('.progress').replaceChildren();$('.controls').replaceChildren();
   story.classList.add('family-feed');story.removeAttribute('aria-live');story.removeAttribute('aria-atomic');
-  const [stamp,title,range]=cards[0];
-  const cover=element('section','family-cover');cover.id='choose-viewer';
-  const stack=element('div','family-cover-photo');
-  stack.append(avatar(element,family.title,family.photo));
-  const top=element('div','family-cover-top');top.append(stack,element('p','eyebrow',stamp),element('h1','metric',title));
-  if(range)top.append(element('p','detail',range));
-  const choose=element('div','family-viewer');choose.setAttribute('role','group');choose.setAttribute('aria-label','Who are you?');
-  for(const p of family.people){
-    const opt=button('',()=>{
-      person=p.name;render();
-      const overview=$('#family-overview');
-      overview.scrollIntoView({block:'start'});
-      overview.focus({preventScroll:true});
-    });
-    opt.append(avatar(element,p.name,p.photo),element('span','',p.name));
-    opt.setAttribute('aria-pressed',String(person===p.name));choose.append(opt);
+  story.classList.toggle('family-choosing',!person);
+  if(!person){
+    const [stamp,title,range]=cards[0];
+    const cover=element('section','family-cover');cover.id='choose-viewer';
+    const stack=element('div','family-cover-photo');
+    stack.append(avatar(element,family.title,family.photo));
+    const top=element('div','family-cover-top');top.append(stack,element('p','eyebrow',stamp),element('h1','metric',title));
+    if(range)top.append(element('p','detail',range));
+    const choose=element('div','family-viewer');choose.setAttribute('role','group');choose.setAttribute('aria-label','Who are you?');
+    for(const p of family.people){
+      const opt=button('',()=>{
+        person=p.name;render();window.scrollTo(0,0);
+        $('#family-overview')?.focus({preventScroll:true});
+      });
+      opt.append(avatar(element,p.name,p.photo),element('span','',p.name));
+      choose.append(opt);
+    }
+    cover.append(top,element('p','family-choice-label','Who are you?'),choose);story.append(cover);
+    return;
   }
-  cover.append(top,element('p','family-choice-label','Who are you?'),choose);
-  story.append(cover);
-  if(!person)return;
   for(const [section,main,detail,art] of cards.slice(1)){
     const bubble=element('section','family-feed-section family-section-'+art.type);
     bubble.id=art.type==='overview'?'family-overview':'family-'+section.toLowerCase().replace(/[^a-z]+/g,'-');
@@ -263,7 +264,7 @@ function renderFamilyFeed(story,family,cards) {
     drawFamilyArt(bubble,art,family,person,element);
     story.append(bubble);
   }
-  story.append(button('Back to top',()=>{cover.scrollIntoView({block:'start'});cover.querySelector('button').focus({preventScroll:true});},'family-top'));
+  story.append(button('Back to top',()=>{window.scrollTo(0,0);$('#family-overview')?.focus({preventScroll:true});},'family-top'));
 }
 document.addEventListener('keydown',e=>{
   if((isMessages&&data.family)||(giftToken!==null && mode!=='gift')||/^(INPUT|TEXTAREA|BUTTON|SUMMARY|SELECT)$/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
