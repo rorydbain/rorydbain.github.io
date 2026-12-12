@@ -1,3 +1,4 @@
+import { tidyFamily, familyCards, drawFamilyArt, avatar } from './family-cards.js';
 import { analyseWhatsApp } from './whatsapp-stats.js';
 const app = document.body.dataset.app;
 const isMessages = app === 'imessage';
@@ -31,6 +32,7 @@ function tidyMessages(v) {
   const ranked = (x) => names(x?.names).length && integer(x?.messages) ? {names:names(x.names),messages:x.messages} : null;
   return {
     year:2026, through:v.through, totalMessages:v.totalMessages, activeDays:v.activeDays,
+    family:tidyFamily(v.family),
     mostTalkative:ranked(v.mostTalkative), leastTalkative:ranked(v.leastTalkative),
     topDog:names(v.topDog?.names).length && integer(v.topDog?.mentions) && v.topDog.mentions>0 ? {names:names(v.topDog.names),mentions:v.topDog.mentions} : null,
     mostReacted:string(v.mostReacted?.name) && integer(v.mostReacted?.reactions) && v.mostReacted.reactions>0 ? {name:string(v.mostReacted.name),reactions:v.mostReacted.reactions,ties:integer(v.mostReacted.ties)?v.mostReacted.ties:1} : null,
@@ -75,13 +77,22 @@ async function keyFor(code) {
   if(!/^[A-Za-z0-9_-]{22}$/.test(cleaned)) throw Error('Enter the 22-character gift code.');
   return crypto.subtle.importKey('raw',decode(cleaned),'AES-GCM',false,['encrypt','decrypt']);
 }
+async function transformBytes(bytes,stream,limit) {
+  const rd=new Blob([bytes]).stream().pipeThrough(stream).getReader();let n=0;const chunks=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;n+=value.length;
+    if(n>limit){await rd.cancel();throw Error('This gift is too large for one link.');}chunks.push(value);
+  }
+  const out=new Uint8Array(n);let i=0;for(const c of chunks){out.set(c,i);i+=c.length;}return out;
+}
 async function lock(v) {
   const code=encode(crypto.getRandomValues(new Uint8Array(16)));
   const iv=crypto.getRandomValues(new Uint8Array(12));
-  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(code),utf8.encode(JSON.stringify(v))));
+  const raw=utf8.encode(JSON.stringify(v)), compressed=Boolean(v.family&&globalThis.CompressionStream);
+  const bytes=compressed?await transformBytes(raw,new CompressionStream('gzip'),16000):raw;
+  const cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(code),bytes));
   const payload=new Uint8Array(iv.length+cipher.length);
   payload.set(iv);payload.set(cipher,iv.length);
-  return {code,token:encode(payload)};
+  return {code,token:encode(payload),compressed};
 }
 async function unlock(token,code) {
   if(!/^[A-Za-z0-9_-]{38,16000}$/.test(token)) throw Error('This gift link looks incomplete.');
@@ -89,23 +100,29 @@ async function unlock(token,code) {
   let plain;
   try {plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await keyFor(code),bytes.slice(12));}
   catch {throw Error('That gift code didn’t open this link. Check both and try again.');}
+  if(compressedGift){
+    if(!globalThis.DecompressionStream)throw Error('Open this link in a recent version of Safari, Chrome or Firefox.');
+    plain=await transformBytes(plain,new DecompressionStream('gzip'),60000);
+  }
   return tidy(JSON.parse(new TextDecoder().decode(plain)));
 }
 let data = isMessages ? sample : isWhatsApp ? whatsappSample : sampleFindMy, mode='sample', index=0, person='';
-const giftToken=location.hash.startsWith('#gift=') ? location.hash.slice(6) : null;
+const compressedGift=location.hash.startsWith('#gift2=');
+const giftToken=compressedGift ? location.hash.slice(7) : location.hash.startsWith('#gift=') ? location.hash.slice(6) : null;
 const nameList = new Intl.ListFormat('en-GB');
 const joinNames = (list) => nameList.format(list);
 const date = (day) => new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day+'T00:00:00Z'));
 const plural = (num,word) => count(num)+' '+word+(num===1?'':'s');
 function messageCards(s) {
+  if(s.family)return familyCards(s);
   return [
-    ['iMessage · 2026','A year in the family chat.','The group chat has receipts. Don’t worry, we left them out.'],
-    ['Messages sent',count(s.totalMessages),s.activeDays ? 'Across '+plural(s.activeDays,'day')+' of keeping in touch.' : 'The chat was very quiet indeed.'],
-    s.topDog && ['Most mentioned dog',joinNames(s.topDog.names),plural(s.topDog.mentions,'mention')+'. No typing required.'],
-    s.mostReacted && ['Most reacted to',plural(s.mostReacted.reactions,'Tapback'),s.mostReacted.ties>1 ? 'One of '+count(s.mostReacted.ties)+' tied messages. This one was from '+s.mostReacted.name+'.' : 'One message from '+s.mostReacted.name+'. No need to reopen the thread.','tapbacks'],
-    s.mostTalkative && ['Most messages',joinNames(s.mostTalkative.names),plural(s.mostTalkative.messages,'message')+(s.mostTalkative.names.length>1?' each.':'. Plenty to report.')],
-    s.leastTalkative && ['Fewest messages',joinNames(s.leastTalkative.names),plural(s.leastTalkative.messages,'message')+(s.leastTalkative.names.length>1?' each.':'. Every one considered.')],
-    ['Delivered','See you in the chat.','Happy Christmas. Stats through '+date(s.through)+'.'],
+    ['iMessage · 2026','Family Wrapped','1 January to '+date(s.through)],
+    ['Messages sent',count(s.totalMessages),plural(s.activeDays,'active day')],
+    s.topDog && ['Most mentioned dog',joinNames(s.topDog.names),plural(s.topDog.mentions,'mention')],
+    s.mostReacted && ['Most reactions to a message',plural(s.mostReacted.reactions,'reaction'),s.mostReacted.ties>1 ? 'One of '+count(s.mostReacted.ties)+' tied messages. This one was from '+s.mostReacted.name+'.' : 'Message by '+s.mostReacted.name+'.'],
+    s.mostTalkative && ['Most messages',joinNames(s.mostTalkative.names),plural(s.mostTalkative.messages,'message')+(s.mostTalkative.names.length>1?' each.':'.')],
+    s.leastTalkative && ['Fewest messages',joinNames(s.leastTalkative.names),plural(s.leastTalkative.messages,'message')+(s.leastTalkative.names.length>1?' each.':'.')],
+    ['Family · 2026','Summary','Messages and reactions through '+date(s.through)+'.'],
   ].filter(Boolean);
 }
 function whatsappCards(s) {
@@ -151,7 +168,7 @@ function button(label, action, cls) {
 }
 function select(i, focused) {
   const cards=cardsFor();
-  if(i<0||i>=cards.length)return;
+  if(i<0||i>=cards.length||(isMessages&&data.family&&i>0&&!person))return;
   index=i; render();
   if(focused) (document.querySelector(focused) || $('.controls .primary')).focus();
 }
@@ -161,15 +178,34 @@ function render() {
   $('.device').dataset.slide=index;
   const story=$('.story'); story.replaceChildren();
   if(isWhatsApp) $('.wa-header strong').textContent=data.title;
-  if(mode!=='gift' && !isWhatsApp) story.append(element('p','sample',mode==='sample'?'Sample · Illustrative data':'Private preview · Check before sharing'));
-  story.append(element('p',isChat?'bubble left eyebrow':'eyebrow',eyebrow));
-  if (art==='tapbacks') {
-    const row=element('div','tapbacks');row.setAttribute('aria-hidden','true');
-    for(const emoji of ['❤️','😂','👍'])row.append(element('span','',emoji));
-    story.append(row);
+  const family=isMessages ? data.family : null;
+  if(family){
+    $('.device').classList.add('family-device');
+    const header=$('.messages-header'),group=$('.group-icon');header.querySelector('strong').textContent=family.title;
+    group.classList.add('family-group-icon');group.replaceChildren(avatar(element,family.title,family.photo));
+    let change=header.querySelector('.family-viewer-change');
+    if(!change){change=button('',()=>select(0,'.family-viewer button'),'family-viewer-change');header.append(change);}
+    change.hidden=!person||index===0;change.textContent=person?'Viewing as '+person:'';
+    story.append(element('p','eyebrow',eyebrow),element('h1','metric',main));
+    if(detail)story.append(element('p','detail',detail));
+    if(index===0){
+      const choose=element('div','family-viewer');choose.setAttribute('role','group');choose.setAttribute('aria-label','Who are you?');
+      story.append(element('p','family-choice-label','Who are you?'));
+      for(const p of family.people){
+        const opt=button('',()=>{person=p.name;render();$('.controls .primary').focus();});
+        opt.append(avatar(element,p.name,p.photo),element('span','',p.name));
+        opt.setAttribute('aria-pressed',String(person===p.name));choose.append(opt);
+      }
+      story.append(choose);
+    }else{
+      drawFamilyArt(story,art,family,person,element);
+    }
+  }else{
+    if(mode!=='gift' && !isWhatsApp) story.append(element('p','sample',mode==='sample'?'Sample · Illustrative data':'Private preview · Check before sharing'));
+    story.append(element('p',isChat?'bubble left eyebrow':'eyebrow',eyebrow));
+    story.append(element('h1',isChat?'bubble right metric':'metric',main));
+    if(detail)story.append(element('p',isChat?'bubble left detail':'detail',detail));
   }
-  story.append(element('h1',isChat?'bubble right metric':'metric',main));
-  if(detail)story.append(element('p',isChat?'bubble left detail':'detail',detail));
   if(isWhatsApp && index===0) {
     const label=element('label','who-picker','Who are you? (Optional)');
     const picker=element('select');
@@ -185,6 +221,7 @@ function render() {
   const progress=$('.progress'); progress.replaceChildren();
   for(let i=0;i<cards.length;i++) {
     const dot=button('',()=>select(i,'.progress [aria-current=true]'),i<index?'past':'');
+    if(family&&!person&&i>0)dot.disabled=true;
     dot.setAttribute('aria-label',`Page ${i+1}: ${cards[i][0]}`);
     if(i===index) dot.setAttribute('aria-current','true');
     progress.append(dot);
@@ -192,8 +229,9 @@ function render() {
   const back=button('Back',()=>select(index-1,index===1?'.controls .primary':'.controls button:first-child'));
   back.disabled=index===0;
   const last=index===cards.length-1;
-  $('.controls').replaceChildren(back,element('span','page-count',`${index+1} of ${cards.length}`),
-    button(last?'Replay':index===0?'Start':'Next',()=>select(last?0:index+1,'.controls .primary'),'primary'));
+  const next=button(last?'Replay':index===0?'Start':'Next',()=>select(last?0:index+1,'.controls .primary'),'primary');
+  next.disabled=Boolean(family&&!person);
+  $('.controls').replaceChildren(back,element('span','page-count',`${index+1} of ${cards.length}`),next);
 }
 document.addEventListener('keydown',e=>{
   if((giftToken!==null && mode!=='gift')||/^(INPUT|TEXTAREA|BUTTON|SUMMARY|SELECT)$/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
@@ -260,8 +298,8 @@ function setup() {
   details.append(button('Create gift link',async()=>{
     if(!ready){status.textContent=isMessages?'Load a summary first.':isWhatsApp?'Preview your export first.':'Preview your changes first.';return;}
     try {
-      const {code,token}=await lock(data);
-      const url=new URL(location.href);url.search='';url.hash='gift='+token;
+      const {code,token,compressed}=await lock(data);
+      const url=new URL(location.href);url.search='';url.hash=(compressed?'gift2=':'gift=')+token;
       if(token.length>16000)throw Error('This gift is too large for one link.');
       const output=element('textarea');output.value=url.href;output.readOnly=true;output.setAttribute('aria-label','Gift link');
       const codeField=element('input');codeField.type='text';codeField.value=code;codeField.readOnly=true;codeField.setAttribute('aria-label','Gift code');
@@ -285,7 +323,7 @@ function locked() {
   const submit=element('button','primary','Open gift');submit.type='submit';
   const status=element('p');status.setAttribute('role','status');
   form.append(label,submit,status);
-  story.replaceChildren(element('p','eyebrow','Christmas 2026'),element('h1','metric','A gift from Rory.'),element('p','detail','Enter the code that came with your link.'),form);
+  story.replaceChildren(element('p','eyebrow','Christmas 2026'),element('h1','metric',isMessages?'Family Wrapped':'A gift from Rory.'),element('p','detail','Enter the code that came with your link.'),form);
   form.addEventListener('submit',async e=>{
     e.preventDefault();submit.disabled=true;
     try {data=await unlock(giftToken,input.value);mode='gift';$('.device').classList.remove('locked');render();$('.controls .primary').focus();}

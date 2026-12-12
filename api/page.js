@@ -24,7 +24,7 @@ export default async function page(req,res) {
   if (found && /^\/?wrapped(?:\/|$)/.test(found)) {
     res.setHeader('Referrer-Policy','no-referrer');
     res.setHeader('X-Robots-Tag','noindex, nofollow');
-    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+    res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
   } else {
     waitUntil(recordPage(req,'/'+path,res.statusCode,'text/html','roryba.in'));
   }
