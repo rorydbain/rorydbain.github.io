@@ -37,30 +37,28 @@ export function familyCards(s) {
   const lastMonth=Math.max(0,Math.min(11,Number(s.through.slice(5,7))-1));
   const twelve=x.monthly.map((r,i)=>[months[i],r.reduce((n,k)=>n+k,0)]);
   const sorted=[...twelve].slice(0,lastMonth+1).sort((a,b)=>b[1]-a[1]);
-  const top=longMonths[months.indexOf(sorted[0][0])];
-  const closed=day(s.through);
   const pd=(key)=>byValue(people.map(p=>[p.name,p[key]]));
   const reactions=byValue(Object.entries(x.reactions));
   const biggest=pd('days')[0][1];
   const linkTotal=people.reduce((n,p)=>n+p.links,0);
   const rates=byValue(people.filter(p=>p.messages>0).map(p=>[p.name,Math.round(1000*p.received/p.messages)/10]));
   return [
-    ['iMessage · 2026',x.title+' Wrapped','1 January to '+closed,{type:'viewer'}],
-    ['Family · 2026','Overview','1 January to '+closed,{type:'overview',total,activeDays:s.activeDays}],
-    ['Busiest months',top+' was the busiest month',fmt(sorted[0][1])+' messages'+(sorted[1]?', followed by '+longMonths[months.indexOf(sorted[1][0])]+' with '+fmt(sorted[1][1])+'.':'.'),{type:'bars',rows:sorted.slice(0,3).map(([m,n])=>[longMonths[months.indexOf(m)],n])}],
-    ['Messages per month','January to '+closed,'Counts by calendar month.',{type:'month',rows:twelve.slice(0,lastMonth+1)}],
-    ['Monthly messages by person','Messages by person and month','Choose a person to see their monthly counts.',{type:'personMonths',people,values:x.monthly.slice(0,lastMonth+1)}],
-    ['Days with a message','Most days posted',fmt(biggest)+' days: '+pd('days').filter(r=>r[1]===biggest).map(r=>r[0]).join(', ')+'.',{type:'bars',rows:pd('days')}],
-    reactions.length && ['Most popular reaction',reactionLabel(reactions[0][0]),fmt(reactions[0][1])+' reactions.',{type:'bars',rows:reactions.slice(0,8).map(([k,n])=>[reactionLabel(k),n])}],
-    reactions.length && ['Reactions given','Most frequent user of each reaction','Ties are shown together.',{type:'leaders',rows:reactions.map(([k])=>{
-      const vals=x.reactionByType[k],n=Math.max(...vals);return [reactionLabel(k),people.filter((_,i)=>vals[i]===n).map(p=>p.name).join(', '),n,Object.hasOwn(labels,k)];
-    })}],
-    rates.length && ['Reactions received','Most reactions per message','Reactions per 100 messages sent.',{type:'bars',rows:rates}],
-    ['Links shared',fmt(linkTotal)+' links','Counts written links, including repeats.',{type:'bars',rows:pd('links')}],
-    x.websites.length && ['Websites by links','Most linked websites','Counts written links by domain.',{type:'bars',rows:byValue(x.websites)}],
-    x.peak && ['Busiest day',day(x.peak.date),fmt(x.peak.count)+' messages. '+x.peak.description,{type:'snippets',items:x.peak.snippets}],
-    x.burst && ['Busiest single conversation',day(x.burst.date),fmt(x.burst.count)+' messages'+(x.burst.start&&x.burst.end?' from '+x.burst.start+' to '+x.burst.end:'')+'. '+x.burst.description,{type:'snippets',items:x.burst.snippets,note:'A conversation burst ends after an hour without messages.'}],
-    ['Family · 2026','Summary','Messages and reactions through '+closed+'.'],
+    ['iMessage · 2026',x.title+' Wrapped','',{type:'viewer'}],
+    ['Overview','Overview','',{type:'overview',total,activeDays:s.activeDays}],
+    ['Monthly activity','Messages by month','',{
+      type:'months',rows:twelve.slice(0,lastMonth+1),peak:sorted[0],runner:sorted[1],people,values:x.monthly.slice(0,lastMonth+1)
+    }],
+    ['Participation','Most days posted',pd('days').filter(r=>r[1]===biggest).map(r=>r[0]).join(', ')+' · '+fmt(biggest)+' days',{type:'bars',rows:pd('days'),faces:true}],
+    reactions.length && ['Reactions','Most popular reaction','',{
+      type:'reactionHero',winner:reactions[0],rows:reactions.slice(0,7).map(([k,n])=>[reactionLabel(k),n]),
+      leaders:reactions.map(([k])=>{
+        const vals=x.reactionByType[k],n=Math.max(...vals);return [reactionLabel(k),people.filter((_,i)=>vals[i]===n).map(p=>p.name).join(', '),n,Object.hasOwn(labels,k)];
+      }),rates
+    }],
+    ['Links','Links shared','Written links, including repeats.',{type:'links',total:linkTotal,senders:pd('links'),websites:byValue(x.websites)}],
+    x.peak && ['Busiest day',day(x.peak.date),x.peak.description,{type:'snippets',items:x.peak.snippets,count:x.peak.count}],
+    x.burst && ['Busiest single conversation',day(x.burst.date),x.burst.description,{type:'snippets',items:x.burst.snippets,
+      count:x.burst.count,range:x.burst.start&&x.burst.end?x.burst.start+'–'+x.burst.end:'',note:'Conversation bursts are separated by an hour without messages.'}],
   ].filter(Boolean);
 }
 export function avatar(make,name,photo,cls='') {
@@ -103,33 +101,75 @@ export function drawFamilyArt(story,art,model,viewer,make) {
       row.append(make('dt','',label),make('dd','',value));list.append(row);
     });
     story.append(list);
-    story.append(make('p','family-note','Days with messages counts each date when anyone in the chat sent at least one message.'));
+    story.append(make('p','family-note','A day counts if anyone in the chat sent at least one message.'));
     return;
   }
-  if(art.type==='month'){story.append(chart(make,art.rows));return;}
-  if(art.type==='personMonths'){
+  const heading=t=>make('h3','family-subtitle',t);
+  const numberChip=(n,t)=>{const chip=make('div','family-number-chip');chip.append(make('strong','',fmt(n)),make('span','',t));return chip;};
+  const bars=(rows,faces=false)=>{
+    const list=make('ul','family-bars');const max=Math.max(1,...rows.map(r=>r[1]));
+    for(const [label,n] of rows){
+      const li=make('li'),bar=make('progress'),name=make('span','family-bar-label');
+      if(faces){const p=model.people.find(p=>p.name===label);name.append(avatar(make,label,p?.photo));}
+      name.append(make('span','',label));
+      bar.max=max;bar.value=n;bar.setAttribute('aria-hidden','true');
+      li.append(name,bar,make('strong','',fmt(n)));list.append(li);
+    }
+    return list;
+  };
+  if(art.type==='months'){
+    const totals=make('div','family-chart-block');
+    const strip=make('div','family-chip-strip');
+    for(const [pair,tag] of [[art.peak,'Busiest'],[art.runner,'Second']]){
+      if(!pair)continue;
+      strip.append(numberChip(pair[1],longMonths[months.indexOf(pair[0])]+' · '+tag));
+    }
+    totals.append(strip,heading('Group total'),chart(make,art.rows));
+    const panel=make('div','family-chart-block');
     const label=make('label','family-chart-choose','Person'),select=make('select'),box=make('div');
     art.people.forEach(p=>{const o=make('option','',p.name);o.value=p.name;select.append(o);});
     if(viewer)select.value=viewer;
     const draw=()=>{const j=art.people.findIndex(p=>p.name===select.value);box.replaceChildren(chart(make,art.values.map((r,i)=>[months[i],r[j]])));};
-    select.addEventListener('change',draw);label.append(select);story.append(label,box);draw();return;
+    select.addEventListener('change',draw);label.append(select);panel.append(heading('Messages by person'),label,box);
+    story.append(totals,panel);draw();return;
   }
-  if(art.type==='bars'){
-    const list=make('ul','family-bars');const max=Math.max(1,...art.rows.map(r=>r[1]));
-    for(const [label,n] of art.rows){
-      const li=make('li'),bar=make('progress');bar.max=max;bar.value=n;bar.setAttribute('aria-hidden','true');
-      li.append(make('span','',label),bar,make('strong','',fmt(n)));list.append(li);
-    }
-    story.append(list);return;
-  }
-  if(art.type==='leaders'){
-    const rowsFor=rows=>{const list=make('dl','family-leaders');
-      for(const [type,who,n] of rows){list.append(make('dt','',type),make('dd','',who+' · '+fmt(n)));}
+  if(art.type==='bars'){story.append(bars(art.rows,art.faces));return;}
+  if(art.type==='reactionHero'){
+    const [key,n]=art.winner, labelled=reactionLabel(key);
+    const emoji=Object.hasOwn(labels,key)?(labelled.includes(' ')?labelled.split(' ')[0]:'💬'):key;
+    const stage=make('div','family-reaction-stage');
+    const ghostA=make('span','family-reaction-ghost ghost-a','👍'),ghostB=make('span','family-reaction-ghost ghost-b','😂');
+    const orb=make('span','family-reaction-orb',emoji);
+    [ghostA,ghostB,orb].forEach(x=>x.setAttribute('aria-hidden','true'));
+    const words=make('div','family-reaction-caption');words.append(make('strong','',Object.hasOwn(labels,key)?key:emoji),make('span','',fmt(n)+' reactions'));
+    stage.append(ghostA,ghostB,orb,words);
+    story.append(stage,bars(art.rows));
+    const leaderRows=rows=>{
+      const list=make('dl','family-leaders');
+      for(const [type,who,count] of rows){
+        const dt=make('dt'),dd=make('dd');const [icon,...rest]=type.split(' ');
+        if(/\p{Extended_Pictographic}/u.test(icon)){dt.append(make('span','family-leader-emoji',icon));if(rest.length)dt.append(make('span','',rest.join(' ')));}
+        else dt.textContent=type;
+        dd.append(make('span','',who),make('strong','',fmt(count)));list.append(dt,dd);
+      }
       return list;
     };
-    story.append(rowsFor(art.rows.filter(r=>r[3])));
-    const extra=art.rows.filter(r=>!r[3]);
-    if(extra.length){const d=make('details','family-reaction-details');d.append(make('summary','','Custom emoji reactions ('+extra.length+')'),rowsFor(extra));story.append(d);}
+    story.append(heading('Most reactions given, by type'),leaderRows(art.leaders.filter(r=>r[3])));
+    const extra=art.leaders.filter(r=>!r[3]);
+    if(extra.length){const d=make('details','family-reaction-details');d.append(make('summary','','Custom emoji reactions ('+extra.length+')'),leaderRows(extra));story.append(d);}
+    if(art.rates.length)story.append(heading('Reactions received per 100 messages sent'),bars(art.rates,true));
+    return;
+  }
+  if(art.type==='links'){
+    story.append(numberChip(art.total,'links in the chat'),heading('Links by person'),bars(art.senders,true));
+    if(art.websites.length){
+      const list=make('ul','family-link-list');
+      for(const [domain,n] of art.websites) {
+        const row=make('li'),tile=make('span','family-site-tile',domain[0].toUpperCase());tile.setAttribute('aria-hidden','true');
+        row.append(tile,make('span','',domain),make('strong','',fmt(n)));list.append(row);
+      }
+      story.append(heading('Most linked websites'),list);
+    }
     return;
   }
   if(art.type==='snippets'){
@@ -142,7 +182,9 @@ export function drawFamilyArt(story,art,model,viewer,make) {
       const body=make('div');body.append(by,make('p','family-message-body',msg.text));
       if(!own)li.append(avatar(make,msg.name,p?.photo));li.append(body);list.append(li);
     }
-    story.append(list);
+    const counts=make('div','family-chip-strip');counts.append(numberChip(art.count,'messages'));
+    if(art.range){const t=make('div','family-number-chip');t.append(make('strong','family-convo-time',art.range),make('span','','UK time'));counts.append(t);}
+    story.append(counts,list);
     if(art.note)story.append(make('p','family-note',art.note));
   }
 }

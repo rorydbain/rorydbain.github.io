@@ -179,33 +179,18 @@ function render() {
   const story=$('.story'); story.replaceChildren();
   if(isWhatsApp) $('.wa-header strong').textContent=data.title;
   const family=isMessages ? data.family : null;
-  if(family){
-    $('.device').classList.add('family-device');
-    const header=$('.messages-header'),group=$('.group-icon');header.querySelector('strong').textContent=family.title;
-    group.classList.add('family-group-icon');group.replaceChildren(avatar(element,family.title,family.photo));
-    let change=header.querySelector('.family-viewer-change');
-    if(!change){change=button('',()=>select(0,'.family-viewer button'),'family-viewer-change');header.append(change);}
-    change.hidden=!person||index===0;change.textContent=person?'Viewing as '+person:'';
-    story.append(element('p','eyebrow',eyebrow),element('h1','metric',main));
-    if(detail)story.append(element('p','detail',detail));
-    if(index===0){
-      const choose=element('div','family-viewer');choose.setAttribute('role','group');choose.setAttribute('aria-label','Who are you?');
-      story.append(element('p','family-choice-label','Who are you?'));
-      for(const p of family.people){
-        const opt=button('',()=>{person=p.name;render();$('.controls .primary').focus();});
-        opt.append(avatar(element,p.name,p.photo),element('span','',p.name));
-        opt.setAttribute('aria-pressed',String(person===p.name));choose.append(opt);
-      }
-      story.append(choose);
-    }else{
-      drawFamilyArt(story,art,family,person,element);
-    }
-  }else{
-    if(mode!=='gift' && !isWhatsApp) story.append(element('p','sample',mode==='sample'?'Sample · Illustrative data':'Private preview · Check before sharing'));
-    story.append(element('p',isChat?'bubble left eyebrow':'eyebrow',eyebrow));
-    story.append(element('h1',isChat?'bubble right metric':'metric',main));
-    if(detail)story.append(element('p',isChat?'bubble left detail':'detail',detail));
+  if(family){renderFamilyFeed(story,family,cards);return;}
+  if(isMessages && $('.device').classList.contains('family-scroll-device')){
+    $('.device').classList.remove('family-device','family-scroll-device');story.classList.remove('family-feed');
+    story.setAttribute('aria-live','polite');story.setAttribute('aria-atomic','true');
+    const header=$('.messages-header'),group=$('.group-icon');header.querySelector('strong').textContent='Family Chat';
+    header.querySelector('.family-viewer-change')?.remove();group.classList.remove('family-group-icon');
+    group.replaceChildren(...Array.from({length:3},()=>element('i','','☺')));
   }
+  if(mode!=='gift' && !isWhatsApp) story.append(element('p','sample',mode==='sample'?'Sample · Illustrative data':'Private preview · Check before sharing'));
+  story.append(element('p',isChat?'bubble left eyebrow':'eyebrow',eyebrow));
+  story.append(element('h1',isChat?'bubble right metric':'metric',main));
+  if(detail)story.append(element('p',isChat?'bubble left detail':'detail',detail));
   if(isWhatsApp && index===0) {
     const label=element('label','who-picker','Who are you? (Optional)');
     const picker=element('select');
@@ -233,8 +218,55 @@ function render() {
   next.disabled=Boolean(family&&!person);
   $('.controls').replaceChildren(back,element('span','page-count',`${index+1} of ${cards.length}`),next);
 }
+function renderFamilyFeed(story,family,cards) {
+  $('.device').classList.add('family-device','family-scroll-device');
+  const header=$('.messages-header'),group=$('.group-icon');
+  header.querySelector('strong').textContent=family.title;
+  group.classList.add('family-group-icon');group.replaceChildren(avatar(element,family.title,family.photo));
+  let change=header.querySelector('.family-viewer-change');
+  if(!change){change=button('',()=>{
+    const menu=$('.family-cover');menu.scrollIntoView({block:'start'});menu.querySelector('button').focus({preventScroll:true});
+  },'family-viewer-change');header.append(change);}
+  change.hidden=!person;change.textContent=person?'Viewing as '+person:'';
+  $('.progress').replaceChildren();$('.controls').replaceChildren();
+  story.classList.add('family-feed');story.removeAttribute('aria-live');story.removeAttribute('aria-atomic');
+  const [stamp,title,range]=cards[0];
+  const cover=element('section','family-cover');cover.id='choose-viewer';
+  const stack=element('div','family-cover-photo');
+  stack.append(avatar(element,family.title,family.photo));
+  const top=element('div','family-cover-top');top.append(stack,element('p','eyebrow',stamp),element('h1','metric',title));
+  if(range)top.append(element('p','detail',range));
+  const choose=element('div','family-viewer');choose.setAttribute('role','group');choose.setAttribute('aria-label','Who are you?');
+  for(const p of family.people){
+    const opt=button('',()=>{
+      person=p.name;render();
+      const overview=$('#family-overview');
+      overview.scrollIntoView({block:'start'});
+      overview.focus({preventScroll:true});
+    });
+    opt.append(avatar(element,p.name,p.photo),element('span','',p.name));
+    opt.setAttribute('aria-pressed',String(person===p.name));choose.append(opt);
+  }
+  cover.append(top,element('p','family-choice-label','Who are you?'),choose);
+  story.append(cover);
+  if(!person)return;
+  for(const [section,main,detail,art] of cards.slice(1)){
+    const bubble=element('section','family-feed-section family-section-'+art.type);
+    bubble.id=art.type==='overview'?'family-overview':'family-'+section.toLowerCase().replace(/[^a-z]+/g,'-');
+    bubble.tabIndex=-1;
+    const tag=element('p','family-section-tag',section);
+    if(section!==main)bubble.append(tag);
+    const title=element('h2','metric',main);title.id=bubble.id+'-title';
+    bubble.setAttribute('aria-labelledby',title.id);
+    bubble.append(title);
+    if(detail)bubble.append(element('p','detail',detail));
+    drawFamilyArt(bubble,art,family,person,element);
+    story.append(bubble);
+  }
+  story.append(button('Back to top',()=>{cover.scrollIntoView({block:'start'});cover.querySelector('button').focus({preventScroll:true});},'family-top'));
+}
 document.addEventListener('keydown',e=>{
-  if((giftToken!==null && mode!=='gift')||/^(INPUT|TEXTAREA|BUTTON|SUMMARY|SELECT)$/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  if((isMessages&&data.family)||(giftToken!==null && mode!=='gift')||/^(INPUT|TEXTAREA|BUTTON|SUMMARY|SELECT)$/.test(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
   if(e.key==='ArrowLeft')select(index-1);
   if(e.key==='ArrowRight')select(index+1);
 });
