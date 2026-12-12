@@ -134,15 +134,15 @@ function whatsappCards(s) {
   const percent=n=>(100*n/s.totalMessages).toLocaleString('en-GB',{maximumFractionDigits:1})+'%';
   return [
     ['WhatsApp · 2026',s.title+' Wrapped',''],
-    ['Messages sent',count(s.totalMessages),'Across '+plural(s.activeDays,'active day')+' in the export.'],
+    ['Messages sent',count(s.totalMessages),'Across '+plural(s.activeDays,'active day')+'.'],
     s.people.length>1 && ['Most messages',joinNames(rank(most)),describeRank(most)],
     s.people.length>1 && most!==least && ['Fewest messages',joinNames(rank(least)),describeRank(least)+' Among people who sent something.'],
     s.busiest && ['Busiest day',date(s.busiest.values[0]),plural(s.busiest.count,'message')+(s.busiest.values.length>1?' (tied)':'.')],
     s.emoji && ['Most used emoji',s.emoji.values.join(' '),plural(s.emoji.count,'appearance')+(s.emoji.values.length>1?' each.':'.')],
     mine && ['Your messages',count(mine.messages),percent(mine.messages)+' of the chat, '+mine.name+'.'],
-    mine?.times && ['Your busiest hour',mine.times.values.slice().sort((a,b)=>a-b).slice(0,3).map(hour).join(' · '),plural(mine.times.count,'message')+(mine.times.values.length>1?' per tied hour.':' during this hour across the export.')],
+    mine?.times && ['Your busiest hour',mine.times.values.slice().sort((a,b)=>a-b).slice(0,3).map(hour).join(' · '),plural(mine.times.count,'message')+(mine.times.values.length>1?' per tied hour.':' during this hour.')],
     mine?.emoji && ['Your most used emoji',mine.emoji.values.join(' '),plural(mine.emoji.count,'appearance')+(mine.emoji.values.length>1?' each.':'.')],
-    ['Export period',date(s.from)+' to '+date(s.through),'2026'],
+    ['Message dates',date(s.from)+' to '+date(s.through),'2026'],
   ].filter(Boolean);
 }
 const cardsFor = () => isMessages ? messageCards(data) : isWhatsApp ? whatsappCards(data) : findCards(data);
