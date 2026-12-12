@@ -81,3 +81,7 @@ body[data-app=whatsapp]{background:#e7ece8;--blue:#07694c;--line:#cbdad2;--muted
 @media(min-width:650px){.family-scroll-device .family-feed{padding-inline:25px}.family-scroll-device .messages-header{padding-inline:24px}}
 @media(max-width:350px){.family-scroll-device .family-feed{padding-inline:9px}.family-feed-section{padding-inline:11px}.family-cover{padding-inline:9px}.family-cover .family-viewer button{min-width:42px;font-size:.66rem}}
 .family-scroll-device .family-feed.family-choosing{min-height:calc(100svh - 55px);justify-content:center;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.wa-laugh-emoji{align-self:center;display:grid;place-items:center;width:92px;height:92px;border-radius:50%;font-size:3.75rem;background:radial-gradient(circle at 30% 20%,#fff,#dcf8e9);box-shadow:0 6px 21px #0e584723}
+.wa-quote{max-width:92%;background:#fff;color:#10271f;border-radius:12px;padding:12px 13px;box-shadow:0 1px 3px #162c2824}.wa-quote.wa-own{align-self:flex-end;background:#d9fdd3;border-bottom-right-radius:3px}.wa-quote.wa-other{align-self:flex-start;border-bottom-left-radius:3px}
+.wa-quote-author{font-size:.77rem;font-weight:700;color:#11634d}.wa-quote blockquote,.wa-quote p{margin:5px 0 0;font-size:1.04rem;line-height:1.32;white-space:pre-wrap;overflow-wrap:anywhere}.wa-quote small{display:block;color:#526960;margin-top:8px}
+.wa-stats-bars{align-self:stretch;background:#fff;border-radius:12px;padding:12px;gap:7px}.wa-stats-bars progress::-webkit-progress-value{background:#12866d}.wa-stats-bars progress::-moz-progress-bar{background:#12866d}

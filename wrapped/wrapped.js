@@ -62,11 +62,19 @@ function tidyWhatsApp(v) {
   const top = (x,valid,max) => x && integer(x.count) && x.count>0 && Array.isArray(x.values) && x.values.some(valid)
     ? {values:x.values.filter(valid).slice(0,max),count:x.count} : null;
   const people = v.people.map(p=>({name:string(p.name),messages:p.messages,
-    times:top(p.times,h=>integer(h)&&h<24,24),emoji:top(p.emoji,validEmoji,3)}));
+    times:top(p.times,h=>integer(h)&&h<24,24),emoji:top(p.emoji,validEmoji,3),links:integer(p.links)?p.links:0,laughs:integer(p.laughs)&&p.laughs<=p.messages?p.laughs:0}));
   if(new Set(people.map(p=>p.name.toLowerCase())).size!==people.length ||
      people.reduce((n,p)=>n+p.messages,0)!==v.totalMessages) throw Error('The individual totals don’t match this group.');
+  const verifiedWinner=x=>{
+    if(!x||!people.some(p=>p.name===x.name)||!integer(x.count)||x.count<1)return null;
+    const text=string(x.text,320);
+    return {name:x.name,text,count:x.count,ties:integer(x.ties)&&x.ties>0?x.ties:1};
+  };
+  const monthly=Array.isArray(v.monthly)&&v.monthly.length===12&&v.monthly.every(integer)&&v.monthly.reduce((n,x)=>n+x,0)===v.totalMessages?v.monthly:null;
   return {title:string(v.title,70),totalMessages:v.totalMessages,activeDays:v.activeDays,from:v.from,through:v.through,
-    busiest:top(v.busiest,validDay,8),emoji:top(v.emoji,validEmoji,3),people};
+    busiest:top(v.busiest,validDay,8),emoji:top(v.emoji,validEmoji,3),people,monthly,
+    laugh:{reaction:verifiedWinner(v.laugh?.reaction),reply:verifiedWinner(v.laugh?.reply)}};
+
 }
 const tidy = isMessages ? tidyMessages : isWhatsApp ? tidyWhatsApp : tidyFindMy;
 const encode = (v) => btoa(String.fromCharCode(...v)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
@@ -132,6 +140,13 @@ function whatsappCards(s) {
   const mine=s.people.find(p=>p.name===person);
   const hour=h=>new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'UTC',hourCycle:'h23'}).format(new Date(Date.UTC(2026,0,1,h)));
   const percent=n=>(100*n/s.totalMessages).toLocaleString('en-GB',{maximumFractionDigits:1})+'%';
+  const ranked=(key)=>s.people.map(p=>[p.name,p[key]??0]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'en-GB'));
+  const linkRows=ranked('links'),laughRows=ranked('laughs');
+  const topRows=rs=>rs.slice(0,5);
+  const titleRows=rs=>joinNames(rs.filter(r=>r[1]===rs[0][1]).map(r=>r[0]));
+  const winner=(item,type)=>item&&[type==='reaction'?'Most laugh reactions':'Most laugh replies',count(item.count)+(item.count===1?' person':' people'),
+    type==='reaction'?'Reactions with 😂, 🤣 or 😆.':'Direct replies containing a laugh emoji or text such as “haha” or “lol”.',
+    {type:'wa-laugh',item,kind:type}];
   return [
     ['WhatsApp · 2026',s.title+' Wrapped',''],
     ['Messages sent',count(s.totalMessages),'Across '+plural(s.activeDays,'active day')+'.'],
@@ -139,6 +154,11 @@ function whatsappCards(s) {
     s.people.length>1 && most!==least && ['Fewest messages',joinNames(rank(least)),describeRank(least)+' Among people who sent something.'],
     s.busiest && ['Busiest day',date(s.busiest.values[0]),plural(s.busiest.count,'message')+(s.busiest.values.length>1?' (tied)':'.')],
     s.emoji && ['Most used emoji',s.emoji.values.join(' '),plural(s.emoji.count,'appearance')+(s.emoji.values.length>1?' each.':'.')],
+    s.monthly && ['Messages by month','Monthly activity','',{type:'wa-monthly',values:s.monthly}],
+    linkRows.length>0 && ['Links shared',plural(linkRows.reduce((n,r)=>n+r[1],0),'link'),'Written links, including repeats.',{type:'wa-bars',rows:topRows(linkRows)}],
+    winner(s.laugh?.reaction,'reaction'),winner(s.laugh?.reply,'reply'),
+    laughRows.length>0 && ['Most messages with laughs',titleRows(laughRows),plural(laughRows[0][1],'message')+' with a laugh emoji or text such as “haha” or “lol”.',{type:'wa-bars',rows:topRows(laughRows)}],
+
     mine && ['Your messages',count(mine.messages),percent(mine.messages)+' of the chat, '+mine.name+'.'],
     mine?.times && ['Your busiest hour',mine.times.values.slice().sort((a,b)=>a-b).slice(0,3).map(hour).join(' · '),plural(mine.times.count,'message')+(mine.times.values.length>1?' per tied hour.':' during this hour.')],
     mine?.emoji && ['Your most used emoji',mine.emoji.values.join(' '),plural(mine.emoji.count,'appearance')+(mine.emoji.values.length>1?' each.':'.')],
@@ -189,7 +209,11 @@ function render() {
   }
   if(mode!=='gift' && !isWhatsApp) story.append(element('p','sample',mode==='sample'?'Sample · Illustrative data':'Private preview · Check before sharing'));
   story.append(element('p',isChat?'bubble left eyebrow':'eyebrow',eyebrow));
+  if(isWhatsApp&&art?.type==='wa-laugh'){
+    const icon=element('span','wa-laugh-emoji',art.kind==='reaction'?'😂':'🤣');icon.setAttribute('aria-hidden','true');story.append(icon);
+  }
   story.append(element('h1',isChat?'bubble right metric':'metric',main));
+  if(isWhatsApp&&art)drawWhatsAppArt(story,art);
   if(detail)story.append(element('p',isChat?'bubble left detail':'detail',detail));
   if(isWhatsApp && index===0) {
     const label=element('label','who-picker','Who are you? (Optional)');
@@ -217,6 +241,25 @@ function render() {
   const next=button(last?'Replay':index===0?'Start':'Next',()=>select(last?0:index+1,'.controls .primary'),'primary');
   next.disabled=Boolean(family&&!person);
   $('.controls').replaceChildren(back,element('span','page-count',`${index+1} of ${cards.length}`),next);
+}
+function drawWhatsAppArt(story,art){
+  if(art.type==='wa-laugh'){
+    const {item}=art,row=element('div','wa-quote '+(person&&item.name===person?'wa-own':'wa-other'));
+    row.append(element('span','wa-quote-author',item.name===person?'You':item.name));
+    if(item.text)row.append(element('blockquote','',item.text));
+    else row.append(element('p','','Message not shown.'));
+    if(item.ties>1)row.append(element('small','',count(item.ties)+' messages tied.'));
+    story.append(row);return;
+  }
+  if(art.type!=='wa-bars'&&art.type!=='wa-monthly')return;
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const rows=art.type==='wa-monthly'?art.values.map((n,i)=>[months[i],n]):art.rows;
+  const list=element('ul','family-bars wa-stats-bars');const max=Math.max(1,...rows.map(r=>r[1]));
+  for(const [label,n] of rows){
+    const row=element('li'),bar=element('progress');bar.max=max;bar.value=n;bar.setAttribute('aria-hidden','true');
+    row.append(element('span','',label),bar,element('strong','',count(n)));list.append(row);
+  }
+  story.append(list);
 }
 function renderFamilyFeed(story,family,cards) {
   $('.device').classList.add('family-device','family-scroll-device');
