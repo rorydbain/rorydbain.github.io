@@ -49,6 +49,28 @@ header{padding:18px 100px 79px 17px}#place{font-size:25px}nav{padding:5px;gap:4p
 #camera{top:68px;right:128px;padding:9px}
 #cameraPanel{right:3vw;top:114px;max-height:calc(100dvh - 124px)}
 }
+[hidden]{display:none!important}
+#holds,#inspectBar{position:fixed;bottom:99px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#holds button,#inspectBar{box-shadow:0 3px 14px #0003}
+#holds button{background:#fff7e8;color:#302a23;border-radius:24px;padding:12px 16px}
+#holds button:hover{background:white}
+#holds:not([hidden])~#hatch,.quiet #holds{display:none}
+body.inspecting>:not(#inspect):not(#view){visibility:hidden}
+#inspect{position:fixed;inset:0;cursor:grab;z-index:10}
+#inspect:active{cursor:grabbing}
+#inspectBar{bottom:max(env(safe-area-inset-bottom),20px);border-radius:30px;padding:7px 8px;color:white;background:#191d1ce8}
+#inspectBar button{background:#ffffff17;padding:11px 16px;border-radius:24px}
+#inspectBar button:hover{background:#ffffff36}
+#inspectBar #return{background:#fff7e8;color:#292e27}
+#inspectTip:not(:empty){padding:0 10px 0 12px;color:#f8f6ec;font-size:13px}
+#reading{position:absolute;inset:0 0 85px;overflow:auto;display:flex;cursor:auto;touch-action:pan-x pan-y}
+#reading canvas{margin:auto;display:block;flex:none;width:min(calc(100vw - 24px),calc((100dvh - 115px)*.7273));height:auto;box-shadow:0 9px 38px #0006;touch-action:pan-x pan-y}
+#reading.closer canvas{width:min(max(780px,96vw),1360px);margin-block:12px}
+@media (max-width:610px),(pointer:coarse){
+ #holds{flex-wrap:wrap;justify-content:flex-end;bottom:81px;right:12px;left:auto;transform:none;width:calc(100vw - 155px)}
+ #holds button,#inspectBar button{padding:10px 12px;font-size:12px}
+ #inspectTip{display:none}
+}
 
 #loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;text-align:center;background:#f6f3eb;color:#26372e;padding:24px}
 #loading h2{font:normal clamp(30px,5vw,46px) Georgia;margin:0 0 20px;letter-spacing:-.04em}
@@ -58,7 +80,12 @@ header{padding:18px 100px 79px 17px}#place{font-size:25px}nav{padding:5px;gap:4p
 </style>
 <canvas id="view"></canvas><header><small>101 Main Street</small><h1 id="place">Sitting room</h1><span id="locationTag"></span></header><button id="camera" aria-label="Camera and listing views" title="Camera and listing views"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6H7L9 3H15L17 6H21Q23 6 23 8V19Q23 21 21 21H3Q1 21 1 19V8Q1 6 3 6Z"/><circle cx="12" cy="13" r="4.5"/></svg></button><button title="Switch between daylight and lamplight (L)" id="lighting" aria-pressed="false">☀  Daylight</button>
 <button id="toggle"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 2H17V16H1ZM7 2V8H1M11 16V9H17"/></svg>Floor plan</button>
-<button id="hatch" hidden>Open hatch · E</button><nav><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span>Drag to look</span><button id="reset">Front garden</button><button id="enter">Hall</button><button id="hide" aria-label="Hide controls" title="Hide controls (H). Click to restore. Full screen (F)."><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></nav>
+<div id="holds" hidden><button id="pickUp">Pick up mug</button><button id="listButton">Shopping list</button><button id="monthButton">Read calendar</button></div>
+<section id="inspect" hidden role="dialog" aria-modal="true">
+ <div id="reading" hidden></div>
+ <div id="inspectBar"><span id="inspectTip"></span><button id="spin" title="Other side (R)">Other side</button><button id="flip" title="Turn over (T)">Turn over</button><button id="enlarge">Zoom in</button><button id="return" title="Close (Esc)">Put back</button></div>
+</section>
+<button id="hatch"  hidden>Open hatch · E</button><nav><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span><span>Drag to look</span><button id="reset">Front garden</button><button id="enter">Hall</button><button id="hide" aria-label="Hide controls" title="Hide controls (H). Click to restore. Full screen (F)."><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></nav>
 <div id="pad"><div id="stick"></div></div>
 <section id="panel" hidden><div id="tabs"></div><canvas id="map" width="700" height="880"></canvas><footer>Select a room to jump there · Approximate 3D model<br>Based on the <a href="https://www.rettie.co.uk/property-sale/bxl250351" target="_blank">Rettie listing</a></footer></section>
 <section id="cameraPanel" hidden>
@@ -80,7 +107,7 @@ header{padding:18px 100px 79px 17px}#place{font-size:25px}nav{padding:5px;gap:4p
 <script type="module">
 try {
   if (!document.getElementById('view').getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:true})) throw new Error('WebGL 2 unavailable')
-  await import('/assets/101-mainstreet/tour.js?v=b66c40f7d7d2')
+  await import('/assets/101-mainstreet/tour.js?v=d53aee1f9384')
 } catch(error) {
   console.error(error)
   document.getElementById('loadProgress').hidden=true
