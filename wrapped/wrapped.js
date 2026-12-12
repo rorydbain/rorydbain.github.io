@@ -73,7 +73,7 @@ function tidyWhatsApp(v) {
   const monthly=Array.isArray(v.monthly)&&v.monthly.length===12&&v.monthly.every(integer)&&v.monthly.reduce((n,x)=>n+x,0)===v.totalMessages?v.monthly:null;
   return {title:string(v.title,70),totalMessages:v.totalMessages,activeDays:v.activeDays,from:v.from,through:v.through,
     busiest:top(v.busiest,validDay,8),emoji:top(v.emoji,validEmoji,3),people,monthly,
-    laugh:{reaction:verifiedWinner(v.laugh?.reaction),reply:verifiedWinner(v.laugh?.reply)}};
+    laugh:{reaction:verifiedWinner(v.laugh?.reaction),reply:verifiedWinner(v.laugh?.reply),highlight:verifiedWinner(v.laugh?.highlight)}};
 
 }
 const tidy = isMessages ? tidyMessages : isWhatsApp ? tidyWhatsApp : tidyFindMy;
@@ -144,8 +144,8 @@ function whatsappCards(s) {
   const linkRows=ranked('links'),laughRows=ranked('laughs');
   const topRows=rs=>rs.slice(0,5);
   const titleRows=rs=>joinNames(rs.filter(r=>r[1]===rs[0][1]).map(r=>r[0]));
-  const winner=(item,type)=>item&&[type==='reaction'?'Most laugh reactions':'Most laugh replies',count(item.count)+(item.count===1?' person':' people'),
-    type==='reaction'?'Reactions with 😂, 🤣 or 😆.':'Direct replies containing a laugh emoji or text such as “haha” or “lol”.',
+  const winner=(item,type)=>item&&[type==='highlight'?'Laugh reaction highlight':type==='reaction'?'Most laugh reactions':'Most laugh replies',count(item.count)+(item.count===1?' person':' people'),
+    type!=='reply'?'Reactions with 😂, 🤣 or 😆.':'Direct replies containing a laugh emoji or text such as “haha” or “lol”.',
     {type:'wa-laugh',item,kind:type}];
   return [
     ['WhatsApp · 2026',s.title+' Wrapped',''],
@@ -156,7 +156,7 @@ function whatsappCards(s) {
     s.emoji && ['Most used emoji',s.emoji.values.join(' '),plural(s.emoji.count,'appearance')+(s.emoji.values.length>1?' each.':'.')],
     s.monthly && ['Messages by month','Monthly activity','',{type:'wa-monthly',values:s.monthly}],
     linkRows.length>0 && ['Links shared',plural(linkRows.reduce((n,r)=>n+r[1],0),'link'),'Written links, including repeats.',{type:'wa-bars',rows:topRows(linkRows)}],
-    winner(s.laugh?.reaction,'reaction'),winner(s.laugh?.reply,'reply'),
+    winner(s.laugh?.reaction,'reaction'),winner(s.laugh?.highlight,'highlight'),winner(s.laugh?.reply,'reply'),
     laughRows.length>0 && ['Most messages with laughs',titleRows(laughRows),plural(laughRows[0][1],'message')+' with a laugh emoji or text such as “haha” or “lol”.',{type:'wa-bars',rows:topRows(laughRows)}],
 
     mine && ['Your messages',count(mine.messages),percent(mine.messages)+' of the chat, '+mine.name+'.'],
@@ -210,7 +210,7 @@ function render() {
   if(mode!=='gift' && !isWhatsApp) story.append(element('p','sample',mode==='sample'?'Sample · Illustrative data':'Private preview · Check before sharing'));
   story.append(element('p',isChat?'bubble left eyebrow':'eyebrow',eyebrow));
   if(isWhatsApp&&art?.type==='wa-laugh'){
-    const icon=element('span','wa-laugh-emoji',art.kind==='reaction'?'😂':'🤣');icon.setAttribute('aria-hidden','true');story.append(icon);
+    const icon=element('span','wa-laugh-emoji',art.kind==='reply'?'🤣':'😂');icon.setAttribute('aria-hidden','true');story.append(icon);
   }
   story.append(element('h1',isChat?'bubble right metric':'metric',main));
   if(isWhatsApp&&art)drawWhatsAppArt(story,art);
