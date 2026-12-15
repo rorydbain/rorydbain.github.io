@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>MapTap Wrapped</title>
+<style>
+:root{color-scheme:dark;--ink:#f0f4d9;--dim:#b6c8bc;--line:#385249;--green:#d8ff70;--black:#0a1716}*{box-sizing:border-box}body{margin:0;background:var(--black);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:900px;margin:auto;padding:24px max(18px,4vw) 64px}header{position:relative;overflow:hidden;isolation:isolate;padding:clamp(20px,6vw,70px) 24px;border:1px solid var(--line);border-radius:24px;background:#16342b}header::after{content:"";position:absolute;z-index:-1;right:-9%;top:-70%;width:min(72vw,530px);aspect-ratio:1;border-radius:50%;opacity:.36;background:repeating-radial-gradient(ellipse at 54% 45%,transparent 0 20px,#a3c89a 21px 22px,transparent 23px 29px);transform:rotate(-19deg);border:1px solid #a3c89a}h1{font-size:clamp(52px,12vw,128px);line-height:.84;letter-spacing:-.10em;margin:.18em 0 .28em;color:var(--green)}h1 span{display:block}h2{font-size:clamp(29px,6vw,44px);letter-spacing:-.05em;line-height:1;margin:.2em 0 .45em}p{margin:0;color:var(--dim)}.eyebrow{font:700 13px/1.5 ui-monospace,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--green)}section{margin-top:34px}.card{border:1px solid var(--line);border-radius:16px;padding:20px;background:#10251f}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:baseline;border-bottom:1px solid var(--line);padding:10px 0}.row:last-child{border:0}.row b,label{font-variant-numeric:tabular-nums}.row small{color:var(--dim)}.bar{grid-column:1/-1;background:#263f35;border-radius:8px;height:5px;overflow:hidden}.bar i{display:block;background:var(--green);height:100%}details{margin-top:32px;color:var(--dim)}summary{cursor:pointer;color:var(--ink)}.history{max-height:22rem;overflow:auto}.big{font-size:30px;font-weight:800;color:var(--green)}.pill{color:var(--dim);font:12px ui-monospace,monospace}.tie{color:var(--dim);font-size:13px}
+</style>
+<main><header><div id="year" class="eyebrow">Results</div><h1>MapTap<span>Wrapped</span></h1><p id="subtitle">No results loaded.</p></header><div id="out"></div></main>
+<script id="maptap-data" type="application/json">null</script>
+<script>
+const raw=JSON.parse(document.getElementById("maptap-data").textContent);
+if(raw)render(raw);
+else if(location.hash.startsWith("#gift2=")){
+ const form=elemLock();
+ form.addEventListener("submit",async e=>{
+   e.preventDefault();
+   const code=form.elements.code.value.trim().replace(/\s/g,""), token=location.hash.slice(7), message=form.querySelector("[role=status]");
+   try{
+    if(!/^[A-Za-z0-9_-]{22}$/.test(code)||!/^[A-Za-z0-9_-]{38,16000}$/.test(token))throw Error();
+    const decode=v=>Uint8Array.from(atob(v.replaceAll("-","+").replaceAll("_","/")), c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",decode(code),"AES-GCM",false,["decrypt"]);
+    const bytes=decode(token), plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},key,bytes.slice(12));
+    const json=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+    if(!Array.isArray(json.games))throw Error();
+    form.remove();render(json);
+   }catch{message.textContent="Couldn’t open this gift. Check the link and code.";}
+ });
+}
+function elemLock(){
+ const f=document.createElement("form");f.className="card";f.style.marginTop="24px";
+ f.innerHTML='<label>Gift code <input name="code" type="password" minlength="22" required autocomplete="off"></label> <button>Unlock</button><p role="status"></p>';
+ document.getElementById("subtitle").textContent="Enter your gift code to see the results.";
+ document.getElementById("out").append(f);return f;
+}
+function render(data){
+const names=[...new Set(data.games.flatMap(g=>Object.keys(g.scores||{})))].sort(),valid=Number.isFinite, games=data.games.filter(g=>names.some(n=>valid(g.scores?.[n]))).sort((a,b)=>a.day.localeCompare(b.day)), full=games.filter(g=>names.every(n=>valid(g.scores?.[n]))), fmt=(v)=>valid(v)?new Intl.NumberFormat("en-GB",{maximumFractionDigits:1}).format(v):"—";
+const out=document.getElementById("out");
+function elem(tag,value="",cls=""){const x=document.createElement(tag);x.textContent=value;x.className=cls;return x;}
+function section(title,description,cls=""){let s=elem("section");s.append(elem("h2",title),elem("p",description));let box=elem("div","",cls);box.style.marginTop="16px";s.append(box);out.append(s);return box;}
+function row(box,name,value,sub="",bar=null){let r=elem("div","","row");r.append(elem("strong",name),elem("b",value));if(sub)r.append(elem("small",sub));if(bar!==null){let lane=elem("div","","bar"),fill=elem("i");fill.style.width=Math.max(0,Math.min(100,bar))+"%";lane.append(fill);r.append(lane);}box.append(r);}
+const rank=(stats,k)=>[...stats].sort((a,b)=>(b[k]??-Infinity)-(a[k]??-Infinity));
+function leaders(values,mode="max"){const scores=names.map(n=>values[n]);if(!scores.every(valid))return [];const target=Math[mode](...scores);return names.filter(n=>values[n]===target);}
+const avg=(s)=>s.length?s.reduce((a,b)=>a+b,0)/s.length:null;
+const stats=names.map(n=>{const all=games.filter(g=>valid(g.scores[n])); const best=rank(all.map(g=>({day:g.day,score:g.scores[n]})),"score")[0];return {n,played:all.length,best,total:all.reduce((v,g)=>v+g.scores[n],0),mean:avg(all.map(g=>g.scores[n])),matched:avg(full.map(g=>g.scores[n])),wins:full.filter(g=>leaders(g.scores).length<3&&leaders(g.scores).includes(n)).length,lasts:full.filter(g=>leaders(g.scores,"min").length<3&&leaders(g.scores,"min").includes(n)).length};});
+document.getElementById("year").textContent=data.year+" • RESULTS";
+document.getElementById("subtitle").textContent=games.length+" games shared · "+full.length+" with all three scores";
+let box=section("Leaderboard","Average final score on games all three shared.","card");
+rank(stats,"matched").forEach((st,i)=>row(box,st.n,fmt(st.matched),full.length?st.wins+" first-place finishes in "+full.length+" games":"No three-player games"));
+box=section("Loser board","Most last-place finishes on those same games. Shared places count for both players; three-way ties count for neither.","card");
+rank(stats,"lasts").forEach(st=>row(box,st.n,fmt(st.lasts),full.length?fmt(100*st.lasts/full.length)+"% of matched games":"",full.length?100*st.lasts/full.length:null));
+box=section("Best single games","Highest final scores across everything shared, including games not on the leaderboard.","pair");rank(stats.map(s=>({...s,record:s.best?.score})),"record").forEach(st=>{let c=elem("div","","card");c.append(elem("div",st.n,"eyebrow"),elem("div",fmt(st.record),"big"),elem("p",st.best?.day??"No games"));box.append(c)});
+const complete=full.filter(g=>names.every(n=>Array.isArray(g.rounds?.[n])&&g.rounds[n].length===5&&g.rounds[n].every(valid)));
+const roundLeaders=(g,i)=>leaders(Object.fromEntries(names.map(p=>[p,g.rounds[p][i]])));
+const allRoundWins=names.map(n=>({n,wins:complete.reduce((count,g)=>count+Array.from({length:5},(_,i)=>roundLeaders(g,i)).filter(w=>w.length<3&&w.includes(n)).length,0)}));
+box=section("Round leaderboard","Most first-place rounds across all five rounds of matched games.","card");
+rank(allRoundWins,"wins").forEach(st=>row(box,st.n,fmt(st.wins),complete.length?fmt(100*st.wins/(5*complete.length))+"% of "+5*complete.length+" rounds":"No matched games with round scores"));
+box=section("Round winners","First-place finishes by round on "+complete.length+" games with all three round breakdowns. Shared firsts count; three-way ties don’t.","grid");
+for(let i=0;i<5;i++){let c=elem("div","","card");c.append(elem("div","Round "+(i+1),"eyebrow"));const counts=names.map(n=>({n,wins:complete.filter(g=>{const w=leaders(Object.fromEntries(names.map(p=>[p,g.rounds[p][i]])));return w.length<3&&w.includes(n);}).length}));rank(counts,"wins").forEach(s=>row(c,s.n,fmt(s.wins)));box.append(c);}
+const combined=names.map(n=>{const peaks=Array.from({length:5},(_,i)=>games.map(g=>g.rounds?.[n]?.[i]).filter(valid));return {n,score:peaks.every(a=>a.length)?peaks.reduce((sum,a)=>sum+Math.max(...a),0):null};});
+box=section("Personal bests combined","Each player’s best score in each of the five round slots, added together. Any shared day counts.","card");
+rank(combined,"score").forEach(s=>row(box,s.n,valid(s.score)?fmt(s.score)+" / 500":"—"));
+box=section("Best of every round","Each player’s highest shared score for that round and the number of perfect 100s.","grid");
+for(let i=0;i<5;i++){let c=elem("div","","card");c.append(elem("div","Round "+(i+1),"eyebrow"));const records=names.map(n=>{const a=games.map(g=>g.rounds?.[n]?.[i]).filter(valid);return {n,best:a.length?Math.max(...a):null,perfect:a.filter(v=>v===100).length};});rank(records,"best").forEach(s=>row(c,s.n,fmt(s.best),s.best===null?"No scores":s.perfect+" perfect"));box.append(c);}
+box=section("All shared scores","Totals and averages include games where someone didn’t share a result.","card");
+rank(stats,"total").forEach(s=>row(box,s.n,fmt(s.total),s.played+" games · "+fmt(s.mean)+" average"));
+const details=elem("details");details.append(elem("summary","Show shared game scores"));const history=elem("div","","card history");[...games].reverse().forEach(g=>row(history,g.day,"",names.map(n=>n+" "+fmt(g.scores[n])).join(" · ")));details.append(history);out.append(details);
+}
+</script></html>
