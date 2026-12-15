@@ -83,9 +83,14 @@ const tidy = isMessages ? tidyMessages : isWhatsApp ? tidyWhatsApp : tidyFindMy;
 const encode = (v) => btoa(String.fromCharCode(...v)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const decode = (v) => Uint8Array.from(atob(v.replaceAll('-','+').replaceAll('_','/')), c=>c.charCodeAt(0));
 const utf8 = new TextEncoder();
-async function keyFor(code) {
+async function keyFor(code, salt) {
+  const words=code.trim().toLowerCase().split(/[\s-]+/);
+  if(salt && words.length===6 && words.every(w=>/^[a-z]{2,7}$/.test(w))){
+    const material=await crypto.subtle.importKey('raw',utf8.encode(words.join(' ')),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:350000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt']);
+  }
   const cleaned=code.trim().replace(/\s/g,'');
-  if(!/^[A-Za-z0-9_-]{22}$/.test(cleaned)) throw Error('Enter the 22-character gift code.');
+  if(!/^[A-Za-z0-9_-]{22}$/.test(cleaned)) throw Error('Enter the gift code that came with this link.');
   return crypto.subtle.importKey('raw',decode(cleaned),'AES-GCM',false,['encrypt','decrypt']);
 }
 async function transformBytes(bytes,stream,limit) {
@@ -109,7 +114,7 @@ async function unlock(token,code) {
   if(!/^[A-Za-z0-9_-]{38,16000}$/.test(token)) throw Error('This gift link looks incomplete.');
   const bytes=decode(token);
   let plain;
-  try {plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await keyFor(code),bytes.slice(12));}
+  try {plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},await keyFor(code,bytes.slice(0,12)),bytes.slice(12));}
   catch {throw Error('That gift code didn’t open this link. Check both and try again.');}
   if(compressedGift){
     if(!globalThis.DecompressionStream)throw Error('Open this link in a recent version of Safari, Chrome or Firefox.');

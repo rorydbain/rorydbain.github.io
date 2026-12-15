@@ -4,12 +4,21 @@ else if(location.hash.startsWith("#gift2=")){
  const form=elemLock();
  form.addEventListener("submit",async e=>{
    e.preventDefault();
-   const code=form.elements.code.value.trim().replace(/\s/g,""), token=location.hash.slice(7), message=form.querySelector("[role=status]");
+   const code=form.elements.code.value.trim(), token=location.hash.slice(7), message=form.querySelector("[role=status]");
    try{
-    if(!/^[A-Za-z0-9_-]{22}$/.test(code)||!/^[A-Za-z0-9_-]{38,16000}$/.test(token))throw Error();
+    if(!/^[A-Za-z0-9_-]{38,16000}$/.test(token))throw Error();
     const decode=v=>Uint8Array.from(atob(v.replaceAll("-","+").replaceAll("_","/")), c=>c.charCodeAt(0));
-    const key=await crypto.subtle.importKey("raw",decode(code),"AES-GCM",false,["decrypt"]);
-    const bytes=decode(token), plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12)},key,bytes.slice(12));
+    const bytes=decode(token), iv=bytes.slice(0,12), words=code.toLowerCase().split(/[\s-]+/);
+    let key;
+    if(words.length===6 && words.every(w=>/^[a-z]{2,7}$/.test(w))){
+      const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(words.join(" ")),"PBKDF2",false,["deriveKey"]);
+      key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:iv,iterations:350000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["decrypt"]);
+    }else{
+      const cleaned=code.replace(/\s/g,"");
+      if(!/^[A-Za-z0-9_-]{22}$/.test(cleaned))throw Error();
+      key=await crypto.subtle.importKey("raw",decode(cleaned),"AES-GCM",false,["decrypt"]);
+    }
+    const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,bytes.slice(12));
     const json=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
     if(!Array.isArray(json.games))throw Error();
     form.remove();render(json);
@@ -18,7 +27,7 @@ else if(location.hash.startsWith("#gift2=")){
 }
 function elemLock(){
  const f=document.createElement("form");f.className="card";f.style.marginTop="24px";
- f.innerHTML='<label>Gift code <input name="code" type="password" minlength="22" required autocomplete="off"></label> <button>Unlock</button><p role="status"></p>';
+ f.innerHTML='<label>Gift code <input name="code" type="password" required autocomplete="off"></label> <button>Unlock</button><p role="status"></p>';
  document.getElementById("subtitle").textContent="Enter your gift code to see the results.";
  document.getElementById("out").append(f);return f;
 }
