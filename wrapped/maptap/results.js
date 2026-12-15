@@ -31,15 +31,29 @@ function row(box,name,value,sub="",bar=null){let r=elem("div","","row");r.append
 const rank=(stats,k)=>[...stats].sort((a,b)=>(b[k]??-Infinity)-(a[k]??-Infinity));
 function leaders(values,mode="max"){const scores=names.map(n=>values[n]);if(!scores.every(valid))return [];const target=Math[mode](...scores);return names.filter(n=>values[n]===target);}
 const avg=(s)=>s.length?s.reduce((a,b)=>a+b,0)/s.length:null;
-const stats=names.map(n=>{const all=games.filter(g=>valid(g.scores[n])); const best=rank(all.map(g=>({day:g.day,score:g.scores[n]})),"score")[0];return {n,played:all.length,best,total:all.reduce((v,g)=>v+g.scores[n],0),mean:avg(all.map(g=>g.scores[n])),matched:avg(full.map(g=>g.scores[n])),wins:full.filter(g=>leaders(g.scores).length<3&&leaders(g.scores).includes(n)).length,lasts:full.filter(g=>leaders(g.scores,"min").length<3&&leaders(g.scores,"min").includes(n)).length};});
+const stats=names.map(n=>{const all=games.filter(g=>valid(g.scores[n])); const best=rank(all.map(g=>({day:g.day,score:g.scores[n]})),"score")[0];return {n,played:all.length,best,total:all.reduce((v,g)=>v+g.scores[n],0),mean:avg(all.map(g=>g.scores[n])),matched:avg(full.map(g=>g.scores[n])),wins:full.filter(g=>leaders(g.scores).length<3&&leaders(g.scores).includes(n)).length};});
 document.getElementById("year").textContent=data.year+" • RESULTS";
 document.getElementById("subtitle").textContent=games.length+" games shared · "+full.length+" with all three scores";
 let box=section("Leaderboard","Average final score on games all three shared.","card");
 rank(stats,"matched").forEach((st,i)=>row(box,st.n,fmt(st.matched),full.length?st.wins+" first-place finishes in "+full.length+" games":"No three-player games"));
-box=section("Loser board","Most last-place finishes on those same games. Shared places count for both players; three-way ties count for neither.","card");
-rank(stats,"lasts").forEach(st=>row(box,st.n,fmt(st.lasts),full.length?fmt(100*st.lasts/full.length)+"% of matched games":"",full.length?100*st.lasts/full.length:null));
 box=section("Best single games","Highest final scores across everything shared, including games not on the leaderboard.","pair");rank(stats.map(s=>({...s,record:s.best?.score})),"record").forEach(st=>{let c=elem("div","","card");c.append(elem("div",st.n,"eyebrow"),elem("div",fmt(st.record),"big"),elem("p",st.best?.day??"No games"));box.append(c)});
 const complete=full.filter(g=>names.every(n=>Array.isArray(g.rounds?.[n])&&g.rounds[n].length===5&&g.rounds[n].every(valid)));
+const awards=section("Standout rounds","Two ways to stand out on the days all three played.","pair");
+function award(title,winners,score,description){
+ let c=elem("div","","card");
+ c.append(elem("h3",title),elem("div",winners.join(" & "),"eyebrow"),elem("div",score,"big"),elem("p",description));
+ awards.append(c);
+}
+if(complete.length){
+ const floors=names.flatMap(n=>complete.map(g=>({n,day:g.day,score:Math.min(...g.rounds[n]),rounds:g.rounds[n]})));
+ const peak=Math.max(...floors.map(x=>x.score)), strongest=floors.filter(x=>x.score===peak);
+ const floorNames=[...new Set(strongest.map(x=>x.n))];
+ const finest=strongest.length===1?" · "+new Date(strongest[0].day+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"long",timeZone:"UTC"})+": "+strongest[0].rounds.join(", "):"";
+ award("Strongest all-round game",floorNames,fmt(peak)+" / 100","Highest lowest-round score in a single game"+finest+".");
+ const perfectFours=names.map(n=>({n,score:complete.filter(g=>g.rounds[n][3]===100).length}));
+ const mostFours=Math.max(...perfectFours.map(x=>x.score));
+ if(mostFours>0) award("Most perfect Round 4s",perfectFours.filter(x=>x.score===mostFours).map(x=>x.n),fmt(mostFours),perfectFours.map(x=>x.n+" "+fmt(x.score)).join(" · "));
+} else awards.closest("section").remove();
 const roundLeaders=(g,i)=>leaders(Object.fromEntries(names.map(p=>[p,g.rounds[p][i]])));
 const allRoundWins=names.map(n=>({n,wins:complete.reduce((count,g)=>count+Array.from({length:5},(_,i)=>roundLeaders(g,i)).filter(w=>w.length<3&&w.includes(n)).length,0)}));
 box=section("Round leaderboard","Most first-place rounds across all five rounds of matched games.","card");
