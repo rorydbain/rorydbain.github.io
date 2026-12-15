@@ -1,28 +1,38 @@
 const raw=JSON.parse(document.getElementById("maptap-data").textContent);
+const params=new URLSearchParams(location.hash.slice(1));
+const token=params.get("gift2");
+const direct=params.get("open");
 if(raw)render(raw);
-else if(location.hash.startsWith("#gift2=")){
+else if(token)startGift();
+async function openGift(token,code){
+if(!/^[A-Za-z0-9_-]{38,16000}$/.test(token))throw Error();
+const decode=v=>Uint8Array.from(atob(v.replaceAll("-","+").replaceAll("_","/")), c=>c.charCodeAt(0));
+const bytes=decode(token), iv=bytes.slice(0,12), words=code.toLowerCase().split(/[\s-]+/);
+let key;
+if(words.length===6 && words.every(w=>/^[a-z]{2,7}$/.test(w))){
+  const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(words.join(" ")),"PBKDF2",false,["deriveKey"]);
+  key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:iv,iterations:350000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["decrypt"]);
+}else{
+  const cleaned=code.replace(/\s/g,"");
+  if(!/^[A-Za-z0-9_-]{22}$/.test(cleaned))throw Error();
+  key=await crypto.subtle.importKey("raw",decode(cleaned),"AES-GCM",false,["decrypt"]);
+}
+const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,bytes.slice(12));
+const json=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+if(!Array.isArray(json.games))throw Error();
+return json;
+}
+async function startGift(){
+ if(direct){
+  document.getElementById("subtitle").textContent="Opening your gift…";
+  try{render(await openGift(token,direct));return;}catch{}
+ }
  const form=elemLock();
+ if(direct)form.querySelector("[role=status]").textContent="This link could not open automatically. Check you have the complete link.";
  form.addEventListener("submit",async e=>{
-   e.preventDefault();
-   const code=form.elements.code.value.trim(), token=location.hash.slice(7), message=form.querySelector("[role=status]");
-   try{
-    if(!/^[A-Za-z0-9_-]{38,16000}$/.test(token))throw Error();
-    const decode=v=>Uint8Array.from(atob(v.replaceAll("-","+").replaceAll("_","/")), c=>c.charCodeAt(0));
-    const bytes=decode(token), iv=bytes.slice(0,12), words=code.toLowerCase().split(/[\s-]+/);
-    let key;
-    if(words.length===6 && words.every(w=>/^[a-z]{2,7}$/.test(w))){
-      const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(words.join(" ")),"PBKDF2",false,["deriveKey"]);
-      key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:iv,iterations:350000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["decrypt"]);
-    }else{
-      const cleaned=code.replace(/\s/g,"");
-      if(!/^[A-Za-z0-9_-]{22}$/.test(cleaned))throw Error();
-      key=await crypto.subtle.importKey("raw",decode(cleaned),"AES-GCM",false,["decrypt"]);
-    }
-    const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,bytes.slice(12));
-    const json=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
-    if(!Array.isArray(json.games))throw Error();
-    form.remove();render(json);
-   }catch{message.textContent="Couldn’t open this gift. Check the link and code.";}
+  e.preventDefault();
+  try{const data=await openGift(token,form.elements.code.value.trim());form.remove();render(data);}
+  catch{form.querySelector("[role=status]").textContent="Couldn’t open this gift. Check the link and code.";}
  });
 }
 function elemLock(){

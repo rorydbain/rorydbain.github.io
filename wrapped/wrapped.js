@@ -124,7 +124,9 @@ async function unlock(token,code) {
 }
 let data = isMessages ? sample : isWhatsApp ? whatsappSample : sampleFindMy, mode='sample', index=0, person='';
 const compressedGift=location.hash.startsWith('#gift2=');
-const giftToken=compressedGift ? location.hash.slice(7) : location.hash.startsWith('#gift=') ? location.hash.slice(6) : null;
+const giftParams=new URLSearchParams(location.hash.slice(1));
+const giftToken=giftParams.get(compressedGift?'gift2':'gift');
+const openKey=giftParams.get('open');
 const nameList = new Intl.ListFormat('en-GB');
 const joinNames = (list) => nameList.format(list);
 const date = (day) => new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(day+'T00:00:00Z'));
@@ -515,7 +517,12 @@ function locked() {
     finally{submit.disabled=false;}
   });
 }
-if(giftToken!==null) locked();
+async function openDirectly() {
+  $('.story').replaceChildren(element('p','detail','Opening your gift…'));
+  try {data=await unlock(giftToken,openKey);mode='gift';$('.device').classList.remove('locked');render();}
+  catch {locked();$('.unlock [role=status]').textContent='This link could not open automatically. Check you have the complete link.';}
+}
+if(giftToken!==null) openKey ? openDirectly() : locked();
 else if(location.hash==='#setup') {
   render();
   setup();
