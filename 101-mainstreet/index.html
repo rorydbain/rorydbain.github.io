@@ -241,87 +241,38 @@ body:has(#panel:not([hidden])) #locationTag{visibility:hidden}
 @media(max-width:355px){nav{font-size:11px}nav button{padding:10px 4px}nav:has(#aisle:not([hidden])) button{font-size:11px;padding-inline:3px}}
 .guiding :is(header,nav,#timePicker,#pad,#camera,#toggle,#frogStart,#lighting,#storage,#hatch,#holds){display:none!important}
 .guiding #view{pointer-events:none}
-#guide{position:fixed;inset:0;color:#fffdf6;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(to bottom,#0b191885,transparent 22%);--edge:clamp(20px,3.5vw,62px);font-variant-numeric:tabular-nums}
+#guide{position:fixed;inset:0;color:#fffdf6;display:flex;flex-direction:column;justify-content:space-between;align-items:center;--edge:clamp(14px,3vw,28px);padding:max(var(--edge),env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right)) max(var(--edge),env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left))}
 #guide button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;min-width:46px;font-size:15px;border-radius:28px;line-height:1.1}
 #guide button:focus-visible,#tourStart:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #215740}
-.guideTop{display:flex;align-items:center;gap:10px;padding:max(22px,env(safe-area-inset-top)) var(--edge) 0}
-.guideTop .imprint{margin-right:auto;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:12px;text-shadow:0 1px 6px #0009}
-.guideTop button,.guideControls{background:#16231fef;color:#fffdf6;border:1px solid #fff4;box-shadow:0 3px 14px #0b181526}
-.guideTop button{padding:10px 16px}
-#guideVoice[aria-pressed=true]{background:#295641;border-color:#efcd8b}
-#guideVoice[aria-pressed=true] .mute,#guideVoice[aria-pressed=false] .sound{display:none}
-@media(hover:hover){#guide button:hover:enabled:not(#guidePause){background:#455e51}}
-.guideFoot{display:flex;gap:22px;align-items:flex-end;justify-content:space-between;position:relative;isolation:isolate;padding:100px var(--edge) max(32px,env(safe-area-inset-bottom))}
-.guideFoot:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#081610bd 42%,#081610f5);z-index:-1;opacity:var(--shade,1)}
+#guideExit,.guideControls{background:#16231fef;color:#fffdf6;border:1px solid #fff4;box-shadow:0 3px 14px #0b181526}
+#guideExit{align-self:flex-end;padding:10px 16px}
+#guide button:hover:enabled:not(#guidePause){background:#455e51}
+#guide button:disabled{background:transparent;opacity:.42;cursor:default}
 #guide button,#tourStart{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#guideProgress{display:flex;align-items:center;gap:12px;letter-spacing:.145em;text-transform:uppercase;color:#ffe1a9;font-size:12px;font-weight:700;text-shadow:0 1px 4px #0009}
-.guideTrack{height:3px;flex:1;max-width:152px;background:#faf1da4d}
+#guideProgress{position:absolute;inset:0 0 auto;height:3px;background:#16231f45;pointer-events:none}
 #guideFill{display:block;background:#f6d496;width:100%;height:100%;transform-origin:left}
-#guideTitle{margin:8px 0 6px;font:normal clamp(31px,3vw,46px)/1.04 Georgia;letter-spacing:-.025em}
-#guideCopy{margin:0;max-width:57ch;font-size:clamp(17px,1.4vw,21px);line-height:1.4;text-wrap:pretty}
-.guideStory{text-shadow:0 2px 8px #0008}
-.guideControls{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap;padding:5px;border-radius:45px}
+.guideControls{display:flex;align-items:center;justify-content:space-between;gap:3px;white-space:nowrap;padding:5px;border-radius:45px;width:min(100%,370px)}
 .guideControls #guidePause{min-width:124px}
-#guide button:disabled{opacity:.42;cursor:default}
 #guideFade{position:fixed;inset:0;background:#16241f;opacity:0;pointer-events:none}
-@media(max-width:830px) and (min-height:501px){
- .guideFoot{flex-direction:column;align-items:stretch;gap:18px;padding:94px var(--edge) max(18px,env(safe-area-inset-bottom))}
- .guideControls{align-self:center;width:min(100%,370px)}
- #guideCopy{font-size:17px}
- .guideTop{padding-top:max(14px,env(safe-area-inset-top));gap:7px}
-}
 @media(max-width:540px),(max-height:500px){
- #guide{--edge:16px}
- .guideTop .imprint{font-size:11px}
- #guide #guideVoice{padding-inline:12px}
  #guide button{gap:4px;padding:9px 12px}
- #guide #guideVoice{padding:8px}
  .guideControls #guidePause{min-width:111px}
- .guideTrack{max-width:120px}
- #guideProgress{font-size:11px}
 }
-@media(max-width:382px){#guideVoice span{display:none}}
 @media(max-width:365px),(max-height:500px){
  #guide{--edge:12px}
  #guide button{font-size:14px;padding:8px;min-height:44px}
  .guideControls #guidePause{min-width:101px}
- #guideTitle{font-size:27px}
- #guideCopy{font-size:16px;line-height:1.28}
- .guideFoot{gap:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
-}
-@media(max-height:500px){
- .guideTop{padding-top:9px}
- .guideFoot{padding-top:58px;gap:10px}
- #guideTitle{font-size:25px;margin:4px 0}
- .guideControls #guideBack span,.guideControls #guideNext span{display:none}
- #guideCopy{font-size:15px}
-}
-@media(max-height:500px) and (max-width:590px){
- .guideFoot{display:block;padding-top:48px}
- .guideControls{position:fixed;right:12px;top:64px}
- .guideTop .imprint{font-size:10px}
 }
 </style>
 <div id="guideFade"></div>
 <section id="guide" aria-label="Guided tour" hidden>
- <div class="guideTop">
-  <div class="imprint">101 Main Street</div>
-  <button id="guideVoice" hidden aria-label="Listen to the tour" aria-pressed="false" title="Read aloud">
-   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path class="sound" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="m16 10 5 5m-5 0 5-5"/></svg><span>Listen</span>
-  </button>
+  <div id="guideProgress" aria-hidden="true"><i id="guideFill"></i></div>
   <button id="guideExit">End tour<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
- </div>
- <div class="guideFoot">
-  <div class="guideStory">
-   <div id="guideProgress"><span id="guideCount"></span><div class="guideTrack" aria-hidden="true"><i id="guideFill"></i></div></div>
-   <div aria-live="polite" aria-atomic="true"><h2 id="guideTitle"></h2><p id="guideCopy"></p></div>
-  </div>
   <div class="guideControls">
    <button id="guideBack" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><span>Back</span></button>
    <button id="guidePause"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path id="guideIcon"/></svg><span id="guideAction"></span></button>
    <button id="guideNext"><span id="guideStep">Next</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
- </div>
 </section>
 <div id="loading">
 <h2>101 Main Street</h2>
@@ -333,7 +284,7 @@ body:has(#panel:not([hidden])) #locationTag{visibility:hidden}
 <script type="module">
 try {
   if (!document.getElementById('view').getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:true})) throw new Error('WebGL 2 unavailable')
-  await import('/assets/101-mainstreet/tour.js?v=aaff713fa370')
+  await import('/assets/101-mainstreet/tour.js?v=b7a03d7b299f')
 } catch(error) {
   console.error(error)
   document.getElementById('loadProgress').hidden=true
