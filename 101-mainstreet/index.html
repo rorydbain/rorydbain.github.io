@@ -193,7 +193,7 @@ body:has(#panel:not([hidden])) #locationTag{visibility:hidden}
 }
 </style>
 <label id="timePicker" title="Choose a decade">
- <select id="era" aria-label="Choose a decade"><option>2020s</option><option>1970s</option><option>1960s</option></select>
+ <select id="era" aria-label="Choose a decade"><option>2020s</option><option>2000s</option><option>1970s</option><option>1960s</option></select>
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v5h5M3.7 8.4a9 9 0 1 1 .1 7.5M12 7v5l3.5 2"/></svg>
 </label>
 <button id="frogStart" aria-label="Play Frogs at No. 101"><svg aria-hidden="true"><use href="#frogFace"/></svg>Frogs</button>
@@ -284,7 +284,7 @@ body:has(#panel:not([hidden])) #locationTag{visibility:hidden}
 <script type="module">
 try {
   if (!document.getElementById('view').getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:true})) throw new Error('WebGL 2 unavailable')
-  await import('/assets/101-mainstreet/tour.js?v=e54ca3a4e89b')
+  await import('/assets/101-mainstreet/tour.js?v=45ea6f49df5e')
 } catch(error) {
   console.error(error)
   document.getElementById('loadProgress').hidden=true
