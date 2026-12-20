@@ -72,6 +72,19 @@ export function invitation(el,landscape){
         <div class="other">31st July and 20th August<br> are also available</div>
       </div>
     </article>
+    <figure class="description">
+      <svg class="sprigs" viewBox="0 0 170 44" aria-hidden="true">
+        <use href="#ear" transform="translate(78 37) rotate(-17) scale(.8)"/>
+        <circle cx="85" cy="37" r="2.8" fill="#ad4e39"/>
+        <use href="#ear" transform="translate(92 37) scale(-1 1) rotate(-17) scale(.8)"/>
+      </svg>
+      <blockquote cite="https://www.bowhousefife.com/grass-to-grill-tours-public/">
+        <p>“The safari-trailer will transport you around the beautiful landscape of the East Neuk to visit different points of interest including our livestock, crops, woodland and wildlife habitats.</p>
+        <p>When we return to Bowhouse, you will be introduced to the Butchery team, to show the care and expertise that our sustainable, grass-reared meat receives.</p>
+        <p>All guests will then gather together for a relaxed, long-table feast which will include local, seasonal produce from the Estate – including meat from our Butchery, veg from East Neuk Market Garden and flatbreads from Baern Bakery.”</p>
+      </blockquote>
+      <figcaption>Bowhouse</figcaption>
+    </figure>
   </div>`
   const parts=name=>el.querySelector('.'+name)
   const dusk=parts('dusk'),body=parts('stationery'),lid=parts('lid'),sealFace=parts('stamp'),card=parts('card')
@@ -83,6 +96,12 @@ export function invitation(el,landscape){
   }
   function update(s){
     const show=s>=0
+    // Slide out the second sheet only after the invitation has unfolded.
+    if(el.classList.contains('open')!==(s>=6.25)){
+      el.classList.toggle('open',s>=6.25)
+      el.tabIndex=s>=6.25?0:-1
+    }
+    if(!show && el.scrollTop)el.scrollTop=0
     el.style.display=show?'block':'none'
     el.setAttribute('aria-hidden',s<5.55?'true':'false')
     if(!show){landscape.style.filter='';landscape.style.transform='';return}

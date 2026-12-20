@@ -63,7 +63,7 @@ function runFilm(context){
     state()
   }
   toggle.onclick=play
-  document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();play()}})
+  document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&!e.target.closest('#gift')){e.preventDefault();play()}})
   document.addEventListener('visibilitychange',state)
   window.addEventListener('resize',()=>{size();draw()})
   size()

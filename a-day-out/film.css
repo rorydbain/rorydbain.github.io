@@ -9,7 +9,7 @@ button:hover,button:focus-visible{background:#1b353b91}
 button:focus-visible{outline:2px solid #fff}
 button svg{width:21px;height:21px;stroke:currentColor;fill:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #play,#replay,#loud,.paused #pause,.ended #pause,.ended #play,[aria-pressed=true] #muted{display:none}
-.paused #play,.ended #replay,[aria-pressed=true] #loud{display:block}
+.paused:not(.ended) #play,.ended #replay,[aria-pressed=true] #loud{display:block}
 #gift{pointer-events:none}
 
 /* Stationery dimensions are in hundredths of the open page width. */
@@ -54,3 +54,57 @@ h1 span{display:block;font-size:.81em;line-height:1.11;letter-spacing:-.034em;fo
 .date{font-size:7.25em;letter-spacing:-.035em;color:#a33f29}
 .rule{margin:2.55em 0 2.25em;width:35em}
 .other{font-size:4em;line-height:1.22;margin-bottom:1.2em;letter-spacing:.014em}
+
+/* The quotation slips out from behind the invitation. On phones both sheets
+   form one continuous scroll, with space below the text for the controls. */
+.description{
+  position:absolute;z-index:1;left:0;top:0;width:100em;min-height:120em;
+  margin:0;padding:7em 9em;border-radius:.9em;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  background:linear-gradient(112deg,#fff9e6,#fff4d8 95%);
+  box-shadow:0 2em 5em #25190f47;visibility:hidden;opacity:0;
+}
+.description::before{content:"";position:absolute;inset:3em;border:1px solid #bc9a58;border-radius:6em;pointer-events:none}
+.sprigs{width:26em;margin:0 0 3em}
+blockquote{font-size:max(16px,3.98em);line-height:1.28;text-align:left;margin:0;text-wrap:pretty}
+blockquote p{margin:0}
+blockquote p+p{margin-top:.7em}
+figcaption{font-size:5.25em;color:#a33f29;font-style:italic;display:flex;align-items:center;gap:.45em;margin-top:.7em}
+figcaption:before,figcaption:after{content:"";width:2em;height:1px;background:#bc9a58}
+#gift.open{
+  height:calc(100% - max(70px,56px + env(safe-area-inset-bottom)));transition:height .8s ease-in-out;
+  overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;scrollbar-width:thin;
+}
+.open .dusk{position:fixed}
+.open .packet{display:none}
+.open .stationery{
+  font-size:min(.92vw,5px);top:calc(60em + max(16px,env(safe-area-inset-top)));
+  transition:top .8s ease-in-out,left .8s ease-in-out,font-size .8s ease-in-out;
+}
+.open .description{
+  visibility:visible;opacity:1;top:124em;
+  transition:top .9s ease-in-out,left .9s ease-in-out,opacity .45s ease-in;
+}
+.open .description:after{content:"";position:absolute;top:100%;height:16px;width:1px}
+@media(min-aspect-ratio:6/5) and (min-width:640px){
+  #gift.open{height:100%}
+  .open .stationery{
+    font-size:min(.434vw,.71vh);left:calc(50% - 51.5em);
+    top:max(50%,calc(60em + 12px));
+  }
+  .open .description{top:0;left:103em}
+  .open .description:after{display:none}
+}
+@media(min-aspect-ratio:6/5) and (min-width:640px) and (max-height:580px),
+      (min-aspect-ratio:6/5) and (min-width:640px) and (max-width:920px){
+  .open .stationery{font-size:min(.403vw,.79vh)}
+  .open blockquote{font-size:max(14px,3.98em);line-height:1.2}
+  .open .description{padding:6em 8em}
+  .open .sprigs{margin-bottom:1.6em}
+  .open figcaption{margin-top:.45em}
+  .open ~ nav{flex-direction:column;right:max(10px,env(safe-area-inset-right))}
+}
+@media(prefers-reduced-motion:reduce){
+  #gift.open,.open .stationery,.open .description{transition:none}
+}
+nav[hidden]{display:none}
