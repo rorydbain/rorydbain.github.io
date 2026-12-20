@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+html,body,#stage,#landscape,canvas,.paper,.vignette{position:absolute;inset:0;width:100%;height:100%;margin:0;overflow:hidden}
+body{background:#15162b;-webkit-text-size-adjust:100%;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.vignette{background:radial-gradient(ellipse at 47% 42%,transparent 42%,#321e3223 99%);pointer-events:none}
+.paper{mix-blend-mode:overlay;opacity:.094;pointer-events:none}
+nav{display:flex;position:absolute;bottom:max(15px,env(safe-area-inset-bottom));right:max(15px,env(safe-area-inset-right));gap:7px}
+button{color:#fffde8;border-radius:50%;border:1px solid #fff9e943;background:#1a35394a;backdrop-filter:blur(8px);cursor:pointer;display:grid;place-items:center;width:40px;height:40px;transition:background .28s;-webkit-tap-highlight-color:transparent}
+button:hover,button:focus-visible{background:#1b353b91}
+button:focus-visible{outline:2px solid #fff}
+button svg{width:21px;height:21px;stroke:currentColor;fill:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#play,#replay,#loud,.paused #pause,.ended #pause,.ended #play,[aria-pressed=true] #muted{display:none}
+.paused:not(.ended) #play,.ended #replay,[aria-pressed=true] #loud{display:block}
+p{position:absolute;inset:30% 10%;font:24px/1.5 Georgia;color:#fff4db;text-align:center}
+
+nav{align-items:center;left:max(15px,env(safe-area-inset-left))}
+#scrub{flex:1;margin-right:10px;min-width:0;height:30px;opacity:0;cursor:pointer;transition:opacity .3s;appearance:none;-webkit-appearance:none;background:transparent}
+#scrub::-webkit-slider-runnable-track{height:4px;border-radius:4px;box-shadow:0 1px 5px #1b122c59;background:linear-gradient(to right,#fff6df 0 var(--amount),#fff5df66 var(--amount) 100%)}
+#scrub::-moz-range-track{height:4px;border-radius:4px;background:#fff5df66}
+#scrub::-moz-range-progress{height:4px;border-radius:4px;background:#fff6df}
+#scrub::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#fff3d0;margin-top:-4px;box-shadow:0 1px 4px #281d5050}
+#scrub::-moz-range-thumb{border:0;width:12px;height:12px;border-radius:50%;background:#fff3d0}
+#stage.paused:not(.ended) #scrub, #scrub:focus-visible, #scrub:active{opacity:1}
+@media(hover:hover){nav:hover #scrub{opacity:1}}
+@media(hover:none){#stage:not(.paused) #scrub{pointer-events:none}}
+#description{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}

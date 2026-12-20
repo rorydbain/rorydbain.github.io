@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#15162b">
+<title>Two Fridays</title>
+<link rel="icon" href="data:,">
+<script>
+  if (location.pathname.endsWith('/two-fridays')) {
+    const base = document.createElement('base')
+    base.href = location.pathname + '/'
+    document.head.appendChild(base)
+  }
+</script>
+<link rel="stylesheet" href="./film.css">
+</head>
+<body>
+<main id="stage" aria-label="Two Fridays, for Becca">
+  <div id="landscape" aria-hidden="true">
+    <canvas id="horizon"></canvas>
+    <canvas id="models"></canvas>
+    <canvas id="breeze"></canvas>
+    <div class="vignette"></div>
+  </div>
+  <div class="paper"></div>
+  <span aria-live="polite" id="description"></span>
+  <nav aria-label="Playback">
+    <input id="scrub" type="range" aria-label="Film position in seconds" min="0" max="83" step="0.05" value="0">
+    <button id="sound" aria-label="Turn sound on" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="muted" d="M16 10L21 15M21 10L16 15" fill="none"/><path id="loud" d="M16 8.5Q19 12 16 15.5M19 5.5Q25 12 19 18.5" fill="none"/></svg>
+    </button>
+    <button id="toggle" aria-label="Pause">
+      <svg viewBox="0 0 24 24"><path id="pause" d="M8 6V18M16 6V18" fill="none" stroke-width="3.5"/><path id="play" d="M7 5L19 12L7 19Z"/><path id="replay" d="M7 3L3 7L7 11 M3 7H13A7 7 0 1 1 6 16" fill="none"/></svg>
+    </button>
+  </nav>
+</main>
+<script type="module" src="./movie.js"></script>
+</body>
+</html>
