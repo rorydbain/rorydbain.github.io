@@ -1,0 +1,139 @@
+---
+title: The Mind
+permalink: /mind/
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9ed">
+  <title>The Mind · Rory Bain</title>
+  <style>
+    body {
+      margin: 0;
+      background: #fff9ed;
+      color: #242d26;
+      font: 16px/1.45 system-ui, sans-serif;
+      text-align: center;
+    }
+    main {
+      min-height: 100svh;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 1rem;
+      padding: 1.5rem;
+      box-sizing: border-box;
+    }
+    h1 {
+      font: italic 500 min(17vw, 9vh, 5rem)/1 Georgia, serif;
+      letter-spacing: -.06em;
+      margin: 0;
+    }
+    p { max-width: 33ch; margin: 0; }
+    button, a { color: inherit; font: inherit; cursor: pointer; }
+    button { border: none; background: none; padding: .7rem 1rem; }
+    #card {
+      width: min(78vw, 36svh, 290px);
+      aspect-ratio: 5/7;
+      border-radius: 1.3rem;
+      color: #fff9ed;
+      background: #a63420;
+      box-shadow: 0 5px 0 #712515, 0 12px 24px #64241322;
+      position: relative;
+      display: grid;
+      place-items: center;
+      margin: .5rem 0;
+      user-select: none;
+      container-type: inline-size;
+    }
+    #card::before {
+      content: "";
+      position: absolute;
+      inset: 4%;
+      border: 1px solid currentColor;
+      border-radius: .9rem;
+    }
+    #face {
+      font: 44cqw/1 Georgia, serif;
+      letter-spacing: -.05em;
+    }
+    #face:empty {
+      width: 76%;
+      aspect-ratio: 1;
+      background: repeating-conic-gradient(currentColor 0deg 1deg, transparent 1deg 6deg);
+      border-radius: 50%;
+      mask: radial-gradient(circle, black 0 27%, transparent 28% 32%, black 33% 68%, transparent 69%);
+    }
+    #hint { position: absolute; bottom: 10%; font-size: 15px; }
+    #card[aria-pressed=true] { background: #253e36; box-shadow: 0 5px 0 #162720; }
+    #next { background: #242d26; color: white; border-radius: 2rem; padding-inline: 1.6rem; }
+    footer { display: flex; align-items: center; font-size: 14px; }
+    #share { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>The Mind</h1>
+    <p>Everyone gets a number from 1 to 100. Take turns saying your numbers from lowest to highest. No planning or hints.</p>
+    <button id="card" aria-pressed="false">
+      <span id="face"></span>
+      <span id="hint">Tap to reveal</span>
+    </button>
+    <button id="next">Next round</button>
+    <footer>
+      <a href="/">Rory Bain</a>
+      <button id="share" aria-live="polite">Share game</button>
+    </footer>
+  </main>
+  <script>
+    const card = document.querySelector('#card');
+    const face = document.querySelector('#face');
+    const hint = document.querySelector('#hint');
+    const next = document.querySelector('#next');
+    const share = document.querySelector('#share');
+    let number;
+
+    function deal() {
+      const draw = new Uint8Array(1);
+      do {
+        crypto.getRandomValues(draw);
+      } while (draw[0] >= 200);
+      number = draw[0] % 100 + 1;
+      next.style.visibility = "hidden";
+      show(false);
+    }
+
+    function show(visible) {
+      card.setAttribute('aria-pressed', visible);
+      face.textContent = visible ? number : '';
+      hint.textContent = visible ? 'Tap to hide' : 'Tap to reveal';
+      if (visible) next.style.visibility = "visible";
+    }
+
+    card.onclick = () => show(!face.textContent);
+    next.onclick = () => {
+      deal();
+      card.focus();
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) show(false);
+    });
+    share.onclick = async () => {
+      const url = location.origin + '/mind/';
+      try {
+        if (navigator.share) {
+          await navigator.share({ title: 'The Mind', url });
+        } else {
+          await navigator.clipboard.writeText(url);
+          share.textContent = 'Link copied';
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') prompt('Copy this link', url);
+      }
+    };
+    deal();
+  </script>
+</body>
+</html>
