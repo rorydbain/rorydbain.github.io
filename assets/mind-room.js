@@ -13,6 +13,9 @@
   const room = element('room');
   const status = element('status');
   const action = element('action');
+  const bigCard = element('card');
+  room.insertBefore(bigCard, element('hand'));
+  let currentCard;
   const share = element('share');
   const rules = element('rules');
   const key = 'mind:' + roomId;
@@ -37,8 +40,33 @@
       const label = player.name + (index === game.index ? ' (you)' : '');
       return game.finished ? label : label + ' · ' + player.count;
     }).join(' / ');
-    element('history').textContent = game.played.map(p => p.name + ' played ' + p.card).join(' · ');
-    element('hand').replaceChildren(...game.hand.map(card => {
+    element('history').hidden = !game.round;
+    const total = game.players.length * game.level;
+    const played = game.played.length;
+    element('progress').textContent = played ? played + ' of ' + total + ' played' :
+      'Waiting for the first play · ' + total + ' cards';
+    const cards = game.played.map(({ name, card }) => {
+      const tile = document.createElement('span');
+      tile.textContent = card;
+      tile.title = name + ' played ' + card;
+      tile.setAttribute('role', 'img');
+      tile.setAttribute('aria-label', tile.title);
+      return tile;
+    });
+    while (!game.finished && cards.length < total) {
+      const back = document.createElement('span');
+      back.className = 'back';
+      back.setAttribute('aria-hidden', 'true');
+      cards.push(back);
+    }
+    element('pile').replaceChildren(...cards);
+    bigCard.hidden = !game.hand.length;
+    if (currentCard !== game.hand[0]) {
+      currentCard = game.hand[0];
+      number = currentCard;
+      show(Boolean(currentCard));
+    }
+    element('hand').replaceChildren(...game.hand.slice(1).map(card => {
       const tile = document.createElement('span');
       tile.textContent = card;
       return tile;
@@ -56,7 +84,7 @@
     } else {
       status.textContent = 'Level ' + game.level + ' · ' + (game.hand.length ? 'Your lowest card goes first.' : 'You’re out of cards.');
       action.hidden = !game.hand.length;
-      action.textContent = 'Play ' + game.hand[0];
+      action.textContent = 'Play card';
     }
     action.onclick = () => {
       action.disabled = true;
