@@ -283,8 +283,8 @@ body:has(#panel:not([hidden])) #locationTag{visibility:hidden}
 </div>
 <script type="module">
 try {
-  if (!document.getElementById('view').getContext('webgl2',{antialias:true,powerPreference:'high-performance',alpha:true})) throw new Error('WebGL 2 unavailable')
-  await import('/assets/101-mainstreet/tour.js?v=a23d314ec911')
+  if (!document.getElementById('view').getContext('webgl2',{antialias:!(navigator.maxTouchPoints>0&&Math.max(screen.width,screen.height,innerWidth,innerHeight)>=960),powerPreference:'high-performance',alpha:true})) throw new Error('WebGL 2 unavailable')
+  await import('/assets/101-mainstreet/tour.js?v=335120363fb8')
 } catch(error) {
   console.error(error)
   document.getElementById('loadProgress').hidden=true
