@@ -24,7 +24,19 @@
   let retry;
   let attempts = 0;
   let name = '';
-  element('quick').hidden = false;
+  const quit = element('quit');
+  quit.hidden = false;
+  quit.onclick = () => {
+    clearTimeout(retry);
+    sessionStorage.removeItem(key);
+    if (socket) {
+      socket.onclose = null;
+      socket.onmessage = null;
+      if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ action: 'leave' }));
+      socket.close();
+    }
+    location.replace('/mind/');
+  };
   status.hidden = false;
   rules.textContent = 'Play your cards in order, lowest first. No hints or planning.';
 
@@ -33,14 +45,15 @@
     attempts = 0;
     join.hidden = true;
     room.hidden = false;
-    share.hidden = Boolean(game.round);
+    const lobby = !game.round || game.lobby;
+    share.hidden = !lobby;
     share.textContent = 'Invite players';
     const host = game.index === 0;
     element('players').textContent = game.players.map((player, index) => {
       const label = player.name + (index === game.index ? ' (you)' : '');
       return game.finished ? label : label + ' · ' + player.count;
     }).join(' / ');
-    element('history').hidden = !game.round;
+    element('history').hidden = lobby;
     const total = game.players.length * game.level;
     const played = game.played.length;
     element('progress').textContent = played ? played + ' of ' + total + ' played' :
@@ -73,10 +86,11 @@
     }));
     action.hidden = game.finished && (!host || game.players.length < 2);
     action.disabled = false;
-    if (!game.round) {
+    if (lobby) {
       status.textContent = game.players.length < 2 ? 'Share the link to invite someone.' :
         host ? 'Start when everyone has joined.' : 'Waiting for the host to deal.';
-      action.textContent = 'Deal cards';
+      if (game.departure) status.textContent = game.departure + ' left. ' + status.textContent;
+      action.textContent = game.round ? 'Redeal level ' + game.level : 'Deal cards';
     } else if (game.finished) {
       status.textContent = game.missed.length ? 'Missed ' + game.missed.join(', ') + '. Try again.' :
         'Level ' + game.level + ' complete!';
@@ -114,7 +128,7 @@
     socket.onclose = event => {
       action.disabled = true;
       if (event.code === 1000) {
-        status.textContent = 'Room expired. Start a new game from Quick draw.';
+        status.textContent = 'Room closed. Tap Quit game to return to Quick draw.';
         return;
       }
       status.textContent = 'Reconnecting…';
