@@ -15,4 +15,4 @@ paginate_path: /page:num/
 sass:
   sass_dir: assets
 
-exclude: [api, lib, scripts, node_modules, package.json, package-lock.json, vercel.json, public, vendor, README.md, DEPLOYMENT.md]
+exclude: [mind-worker, api, lib, scripts, node_modules, package.json, package-lock.json, vercel.json, public, vendor, README.md, DEPLOYMENT.md]

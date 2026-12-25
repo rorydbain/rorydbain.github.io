@@ -8,3 +8,5 @@ _posts/localStorage.json
 public/
 node_modules/
 .env*
+
+.wrangler/

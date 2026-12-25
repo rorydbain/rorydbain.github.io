@@ -69,6 +69,33 @@ permalink: /mind/
     #hint { position: absolute; bottom: 10%; font-size: 15px; }
     #card[aria-pressed=true] { background: #253e36; box-shadow: 0 5px 0 #162720; }
     #next { background: #242d26; color: white; border-radius: 2rem; padding-inline: 1.6rem; }
+    [hidden] { display: none !important; }
+    #party, #join button, #action {
+      background: #242d26;
+      color: white;
+      border-radius: 2rem;
+      padding-inline: 1.6rem;
+    }
+    #party { background: transparent; color: inherit; border: 1px solid; }
+    #join, #room { display: grid; justify-items: center; gap: 1rem; }
+    input {
+      font: inherit;
+      padding: .8rem;
+      border: 1px solid;
+      border-radius: .6rem;
+      max-width: 70vw;
+    }
+    #players, #history { overflow-wrap: anywhere; }
+    #hand { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+    #hand span {
+      background: #253e36;
+      color: #fff9ed;
+      font: 2rem Georgia, serif;
+      padding: 1rem .5rem;
+      min-width: 2.5rem;
+      border-radius: .6rem;
+    }
+    #hand span:first-child { background: #a63420; }
     footer { display: flex; align-items: center; font-size: 14px; }
     #share { text-decoration: underline; }
   </style>
@@ -76,14 +103,28 @@ permalink: /mind/
 <body>
   <main>
     <h1>The Mind</h1>
-    <p>Everyone gets a number from 1 to 100. Take turns saying your numbers from lowest to highest. No planning or hints.</p>
+    <p id="rules">Everyone gets a number from 1 to 100. Take turns saying your numbers from lowest to highest. No planning or hints.</p>
     <button id="card" aria-pressed="false">
       <span id="face"></span>
       <span id="hint">Tap to reveal</span>
     </button>
     <button id="next">Next round</button>
+    <button id="party">Play together</button>
+    <form id="join" hidden>
+      <label for="name">Your name</label>
+      <input id="name" required maxlength="20" autocomplete="nickname">
+      <button>Join room</button>
+    </form>
+    <section id="room" hidden>
+      <p id="players"></p>
+      <p id="history"></p>
+      <div id="hand"></div>
+      <button id="action" hidden></button>
+    </section>
+    <p id="status" role="status" hidden></p>
     <footer>
-      <a href="/">Rory Bain</a>
+      <a id="quick" href="/mind/" hidden>Quick draw</a>
+      <a id="home" href="/">Rory Bain</a>
       <button id="share" aria-live="polite">Share game</button>
     </footer>
   </main>
@@ -121,7 +162,7 @@ permalink: /mind/
       if (document.hidden) show(false);
     });
     share.onclick = async () => {
-      const url = location.origin + '/mind/';
+      const url = location.origin + '/mind/' + location.hash;
       try {
         if (navigator.share) {
           await navigator.share({ title: 'The Mind', url });
@@ -135,5 +176,6 @@ permalink: /mind/
     };
     deal();
   </script>
+  <script src="/assets/mind-room.js"></script>
 </body>
 </html>
