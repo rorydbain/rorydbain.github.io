@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Family notes · 101 Main Street</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#214536;--paper:#fffdf6;--gold:#ffdf9e}
+body{margin:0;background:#f5f2e9;color:var(--ink);font:16px/1.42 system-ui,sans-serif}
+main{max-width:535px;margin:auto;padding:18px 16px 34px}
+header,.row,.choices{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:13px}
+small{font-size:11px;letter-spacing:.19em;text-transform:uppercase;font-weight:750}
+a,button,select,.attach{font:600 16px system-ui;text-decoration:none;color:inherit;cursor:pointer;border:none;border-radius:23px;padding:11px 16px;min-height:45px;background:#e4e7db}
+a,header button,.plain{font-size:15px;background:transparent;text-decoration:underline;text-underline-offset:4px;padding:10px 2px;display:inline-flex;align-items:center}
+h1{font:normal 34px/1.05 Georgia,serif;letter-spacing:-1px;margin:0}
+p{margin:9px 0 14px}select,.primary{background:var(--ink);color:white}
+select{padding:10px 12px}
+.choices{background:#e4e7db;gap:0;border-radius:27px;padding:3px}
+.choices button{padding:9px 3px;flex:1}
+[aria-pressed=true]{background:var(--ink);color:white}
+#plan{max-width:100%;width:100%;margin:10px auto 0;padding:0;position:relative;display:block;background:var(--paper);border-radius:18px;box-shadow:0 2px 9px #283a2611;cursor:crosshair;touch-action:manipulation}
+canvas{display:block;width:100%;height:auto;border-radius:inherit}
+#pin{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;background:#ba4c2a;border:3px solid white;border-radius:100%;box-shadow:0 0 0 2px #8a351e,0 3px 7px #0005;pointer-events:none}
+#plan[data-marked]{width:140px;margin:0;cursor:pointer;border-radius:10px;flex-shrink:0}
+#plan[data-marked] #pin{width:13px;height:13px;border-width:2px}
+#summary{flex:1}
+#location{font:normal 24px/1.1 Georgia;display:block;margin:6px 0}
+#where{text-align:center}
+#context{margin:16px 0;gap:18px}
+#context:has(#summary[hidden]){display:block;margin:0}
+label{font-weight:650;display:block;margin-top:16px}
+textarea{display:block;width:100%;margin:8px 0 12px;border:1px solid #c2c7b7;border-radius:14px;background:var(--paper);resize:vertical;padding:13px;font:17px/1.4 system-ui;color:#182e24}
+.attach{display:inline-flex;align-items:center;gap:9px;position:relative;margin:0;background:#e4e7db}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.attach:focus-within{outline:3px solid #b5723b}
+#images{display:flex;gap:12px;margin-bottom:12px}
+#images button{background:none;padding:0;font-size:14px;text-decoration:underline}
+img{display:block;width:76px;height:64px;object-fit:cover;border-radius:10px;margin-bottom:4px}
+.primary{display:block;width:100%;padding:15px 12px;border-radius:28px;font-size:17px}
+.hint{font-size:14px;color:#4c6155}
+#status{color:#993c19;font-weight:600}
+#saved,#locked{background:var(--paper);padding:30px 20px;margin-top:40px;text-align:center;border-radius:22px}
+#saved b{display:inline-grid;place-items:center;background:var(--gold);width:54px;height:54px;border-radius:50%;font-size:29px;margin-bottom:18px}
+[hidden]{display:none!important}
+button:disabled{opacity:.64}
+@media(max-width:395px){h1{font-size:30px}header{margin-bottom:6px}main{padding-top:8px}#plan[data-marked]{width:110px}}
+@media(min-width:900px) and (min-height:720px){main{padding-top:30px}}
+</style>
+<main>
+<header><small>101 Main Street</small><a id="visit" href="/101-mainstreet">Walkthrough →</a></header>
+<section id="locked" hidden><h1>Family notes</h1><p>Open Rory’s private link to leave a note or photo.</p></section>
+<section id="compose" hidden>
+<div id="choose">
+<div class="row"><h1>Leave a note</h1><select id="decade" aria-label="Decade"><option>1960s</option><option selected>1970s</option><option>2000s</option><option>2020s</option></select></div>
+<p>Tap a spot to add a note or photo. Pinch to zoom.</p>
+<div class="choices" id="floors"><button>Ground</button><button>First</button><button>Cellars</button><button>Site</button></div>
+</div>
+<h1 id="heading" hidden tabindex="-1">What do you remember?</h1>
+<div id="context" class="row">
+<button id="plan" aria-label="Mark a spot on the plan"><canvas id="map" width="700" height="880"></canvas><span id="pin" hidden></span></button>
+<div id="summary" hidden><span id="period"></span><strong id="location"></strong><button class="plain" id="move">Change spot</button></div>
+</div>
+<div id="where"><button class="plain" id="skip">Leave a note without a pin</button></div>
+<form hidden>
+<div class="choices" id="kinds"><button type="button" aria-pressed="true">Layout</button><button type="button">Detail</button><button type="button">Photo</button></div>
+<label for="memory">Your note</label>
+<textarea id="memory" rows="4" maxlength="4000" placeholder="The door used to be further along this wall…"></textarea>
+<div id="images"></div>
+<label class="attach"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 5h4l2-3h6l2 3h4v13H2Z"/><circle cx="11" cy="11" r="4"/></svg>Add photos<input type="file" accept="image/*" multiple id="files"></label>
+<p class="hint">Add up to 3 photos. Rory gets private copies. Your notes and photos won’t appear on the website.</p>
+<p role="status" id="status"></p>
+<button class="primary" id="send">Send to Rory</button>
+</form>
+</section>
+<section id="saved" hidden role="status"><b>✓</b><h1>Thanks, Mum!</h1><p>Your note is in Rory’s inbox.</p><button class="primary" id="another">Leave another note</button></section>
+</main>
+<script type="module">
+const {walls,yardFlight}={"walls":[[532,285,569,285,0,-2],[684,285,773,285,0,-2],[828,285,871,285,0,-2],[532,285,565,285,0,-3],[689,285,773,285,0,-3],[828,285,871,285,0,-3],[532,285,532,671,0,-2],[532,707,532,1075,0,-2],[532,285,532,671,0,-3],[532,707,532,1075,0,-3],[532,285,532,671,0,1],[532,707,532,1075,0,1],[871,285,871,495,0,-1],[871,546,871,590,0,-1],[871,588,912,588,0,-1],[934,588,944,588,0,-1],[944,588,944,599,0,-1],[944,642,944,657,0,-1],[532,657,719,657,0,-2],[795,657,997,657,0,-2],[532,657,719,657,0,-3],[795,657,997,657,0,-3],[532,657,719,657,0,1],[795,657,997,657,0,1],[997,657,997,750,0,0],[997,792,997,874,0,0],[997,874,997,1075,0],[532,1075,570,1075,0,0],[699,1075,743,1075,0,0],[791,1075,835,1075,0,0],[964,1075,997,1075,0,0],[570,1075,570,1079,0,0],[570,1101,570,1105,0,0],[699,1075,699,1079,0,0],[699,1101,699,1105,0,0],[570,1105,579,1105,0,0],[690,1105,699,1105,0,0],[835,1075,835,1079,0,0],[835,1101,835,1105,0,0],[964,1075,964,1079,0,0],[964,1101,964,1105,0,0],[835,1105,844,1105,0,0],[955,1105,964,1105,0,0],[732,1011,732,1075,0,0],[800,1011,800,1075,0,0],[732,1011,743,1011,0,0],[791,1011,800,1011,0,0],[724,285,724,389,0,-1],[724,450,724,592,0,-1],[724,389,724,450,0,-1],[724,469,774,469,0,-1],[710,592,746,592,0,-1],[798,592,808,592,0,-1],[846,592,871,592,0,-1],[710,592,710,599,0,-1],[710,644,710,657,0,-1],[870,590,870,597,0,-1],[870,641,870,657,0,-1],[710,592,710,599,0,1],[710,644,710,657,0,1],[870,590,870,597,0,1],[870,641,870,657,0,1],[719,657,719,673,0,0],[719,716,719,797,0,0],[719,841,719,854,0,0],[649,657,649,749,0,0],[649,749,719,749,0,0],[532,854,732,854,0,0],[732,854,732,860,0,0],[732,905,732,1011,0,0],[795,657,795,692,0,0],[795,737,795,770,0,0],[795,770,894,770,0,0],[894,657,894,824,0,0],[894,866,894,874,0,0],[800,874,997,874,0,0],[800,874,800,892,0,0],[800,937,800,1011,0,0],[532,101,537,101,0,-2],[759,101,764,101,0,-2],[532,101,532,106,0,-2],[532,277,532,285,0,-2],[764,101,764,107,0,-2],[764,197,764,201,0,-2],[764,246,764,285,0,-2],[292,717,338,717,0,0],[398,717,443,717,0,0],[488,717,525,717,0,0],[292,1075,314,1075,0,0],[492,1075,525,1075,0,0],[292,717,292,1075,0,0],[525,717,525,1075,0,0],[532,101,532,161,-91,-2],[532,211,532,284,-91,-2],[764,101,764,284,-91,-2],[532,101,764,101,-91,-2],[532,284,764,284,-91,-2],[532,284,532,306,-91,0],[532,380,532,635,-91,0],[724,284,724,635,-91,0],[532,284,724,284,-91,0],[532,635,724,635,-91,0],[532,635,532,717,-91,0],[871,285,871,590,-91,-1],[724,285,871,285,-91,-1],[870,588,944,588,-91,0],[944,588,944,658,-91,0],[944,657,997,657,-91,0],[997,657,997,920,-91,0],[636,662,703,662,141,0],[806,662,848,662,141,0],[636,662,636,1004,141,0],[848,662,848,774,141,0],[774,774,894,774,141,0],[894,774,894,870,141,0],[636,870,720,870,141,0],[763,870,897,870,141,0],[897,870,897,1004,141,0],[636,1004,717,1004,141,0],[820,1004,897,1004,141,0],[717,1004,717,1051,141,0],[820,1004,820,1051,141,0],[717,1051,727,1051,141,0],[810,1051,820,1051,141,0],[997,859,1015,859,0],[1015,859,1015,992,0],[1015,992,997,992,0],[278,201,278,447,0],[430,201,430,447,0],[278,447,430,447,0],[278,201,334,201,0],[376,201,430,201,0],[724,285,724,421,0,1],[724,466,724,588,0,1],[960,588,960,613,0,1],[960,655,960,661,0,1],[944,588,960,588,0,1],[532,285,568,285,0,1],[605,285,621,285,0,1],[658,285,724,285,0,1],[617,467,721,467,0,1],[532,421,566,421,0,1],[615,421,719,421,0,1],[724,588,754,588,0,1],[858,588,879,588,0,1],[928,588,944,588,0,1],[724,588,871,588,-91,1]],"yardFlight":{"door":960,"top":974,"bottom":1052,"side":597.3,"end":657,"drop":53,"count":6}}
+const rooms=[
+ ['Front garden',0,669,1754,-.135,220,1107,1230,1770],
+ ['Vestibule',0,767,1041,0,732,1012,800,1076],
+ ['Hall',0,757,956,-.13,719,590,800,1012],
+ ['Sitting room',0,856,918,3.78,800,874,997,1106],
+ ['Bedroom 1',0,666,1032,1.02,532,854,732,1106],
+ ['Study',0,623,791,.60,532,657,719,854],
+ ['WC',0,705,693,2.00,649,657,719,749],
+ ['Bathroom',0,917,843,-.34,894,657,997,874],
+ ['Utility',0,813,719,-1.57,795,657,894,770],
+ ['Kitchen',0,794,482,-.021,724,285,871,590],
+ ['Lounge',0,656,520,.22,532,285,724,657],
+ ['Conservatory',0,611,258,-.25,532,101,764,285],
+ ['Garage',0,406,1014,0,292,717,525,1075],
+ ['Rear garden',0,849,-134,2.77,220,-380,1230,100],
+ ['Bedroom 2',1,748,753,.42,636,662,848,774],
+ ['Landing',1,742,843,-1.32,636,774,894,870],
+ ['Bedroom 3',1,754,913,2.1,636,870,897,1051],
+ ['Rear cellar',2,580,239,-.75,532,101,764,284],
+ ['Main cellar',2,592,347,3.5,532,284,724,635],
+ ['Greenhouse',0,359,237,3.14,277,201,430,449],
+ ['Dining area',0,634,458,3.37,532,529,711,657]]
+let duncansOn=false,earlyShop=false,millenniumOn=false
+let x,z,y,yaw,pitch,level=0,mapLevel=0,keys={},joy=[0,0],drag,moveID
+function eraVisible(mode){return !mode||(duncansOn?mode===1||mode===(earlyShop?3:2):mode===-1||mode===(millenniumOn?-3:-2))}
+// In the nursery years the kitchen and Christmas table share the footprint
+// of today's lounge. Use the same rectangles for the map, the HUD and jumps.
+const oldRooms=rooms.slice()
+oldRooms[9]=['Old kitchen',0,584,402,-.72,532,285,724,421]
+oldRooms[10]=['Dining room',0,547,585,-1.25,532,421,724,657]
+const millenniumRooms=rooms.slice()
+millenniumRooms[13]=[...rooms[13].slice(0,-1),285]
+millenniumRooms[20]=['Dining area',0,609,537,0,532,285,724,517]
+function activeRooms(){return duncansOn?oldRooms:millenniumOn?millenniumRooms:rooms}
+function roomVisible(i){return duncansOn?![11,17,20].includes(i):!millenniumOn||![11,17].includes(i)}
+function layout(){return [duncansOn?[.68,-146,49]:[.72,-123,33],[2.08,-1230,-1330],[1.35,-525,-53]][mapLevel]}
+
+// One hit area per destination, in the same 700 × 880 space as the floor plans.
+// The fallback buttons make the canvas destinations available by keyboard too.
+const siteStops=[
+ ['West of Scotland',10,16,680,80,()=>chooseShot(106)],
+ ['Rear glasshouses',28,102,260,221,()=>chooseShot(108)],
+ ['Old police station',310,225,370,98,()=>chooseShot(111)],
+ ['Back steps',28,325,260,118,()=>chooseShot(109)],
+ ['Christmas table',28,443,260,146,()=>chooseShot(112)],
+ ['Front garden',28,589,260,76,()=>jump(0)],
+ ['Nursery',291,325,392,135,()=>chooseShot(107)],
+ ['Long blue aisle',291,460,392,105,()=>chooseShot(88)],
+ ['Flower shop',291,565,392,100,()=>chooseShot(earlyShop?104:87)],
+ ['Commer van',291,665,392,97,()=>chooseShot(98)],
+ ['Show',291,565,100,100,()=>chooseShot(120)],
+ ['Christmas',554,565,129,100,()=>chooseShot(123)],
+ ['← Ground floor',10,778,332,92,()=>jump(2)],
+ ['Shop front',358,778,332,92,()=>chooseShot(earlyShop?103:86)]
+]
+const sitePlan=document.createElement('canvas')
+sitePlan.width=700;sitePlan.height=880
+let printedEarly
+function printSite(){
+ const c=sitePlan.getContext('2d'),ink='#243f35',paper='#fffdf4',ochre='#96502e'
+ const box=(a,b,w,h,color,r=0)=>{
+  c.fillStyle=color
+  if(!r){c.fillRect(a,b,w,h);return}
+  c.beginPath();c.roundRect(a,b,w,h,r);c.fill()
+ }
+ const label=(text,a,b,w,color=ink,font='600 28px system-ui')=>{
+  c.fillStyle=color;c.font=font;c.fillText(text,a,b,w)
+ }
+ const tag=(i,a,b,w,color=paper)=>{
+  box(a-w/2,b-22,w,50,'#243f352b',13)
+  box(a-w/2,b-25,w,50,color,13)
+  label(siteStops[i][0],a,b,w-21,color===paper?ink:paper)
+ }
+ const tree=(a,b,r)=>{
+  for(const [dx,dy,color] of [[3,4,'#789468'],[0,0,'#a0b77d']]){
+   c.beginPath();c.arc(a+dx,b+dy,r,0,Math.PI*2);c.fillStyle=color;c.fill()
+  }
+ }
+ const glass=(a,b,w,h)=>{
+  box(a,b,w,h,'#bfd4cf');box(a+2,b+2,w/2-2,h-4,'#e2eee8')
+  for(let j=14;j<h;j+=14)box(a,b+j,w,2,paper)
+  box(a+w/2-1,b,2,h,'#8fafaa')
+  c.strokeStyle='#789a95';c.lineWidth=2;c.strokeRect(a,b,w,h)
+ }
+ c.clearRect(0,0,700,880);c.textAlign='center';c.textBaseline='middle'
+ // Rugby pitch, the four transverse ridges and the detached fifth range.
+ box(10,16,680,80,'#527860',14)
+ for(const a of [54,143,555,644])box(a,16,2,80,'#ffffff75')
+ for(const a of [82,582]){
+  box(a,30,5,54,paper);box(a+31,30,5,54,paper);box(a,60,32,4,paper)
+ }
+ label(siteStops[0][0],350,56,356,paper,'600 31px system-ui')
+ box(42,102,243,222,'#e1e9d4')
+ c.save();c.translate(59,102);c.rotate(Math.PI/2)
+ for(let i=0;i<4;i++)glass(40*i,-226,40,226)
+ glass(182,-226,36,226);c.restore()
+ tag(1,171,186,266)
+ label('Duncans',490,147,358,ink,'52px Georgia')
+ label('MILNGAVIE   ·   '+(earlyShop?'1960s':'1970s'),490,202,351,'#577062','650 24px system-ui')
+ box(247,279,142,3,'#809789');tag(2,488,280,286,ink)
+ // The house, garden paths, garage and the steps up to the kitchen.
+ box(42,332,244,332,'#dce6c8')
+ box(185,321,14,130,'#d2c7aa');box(52,573,54,91,'#c5bcaa')
+ box(51,521,61,66,'#928776');box(116,444,83,153,'#8b6752')
+ box(196,500,33,97,'#a87c61');box(118,446,39,149,'#be8d6b')
+ box(206,470,26,30,ink)
+ for(let j=0;j<5;j++)box(206,471+j*6,26,4,paper)
+ for(const t of [[59,354,18],[93,342,12],[261,356,17],[79,475,21],[55,500,12],[257,564,19],[252,624,21]])tree(...t)
+ tag(3,155,398,220);tag(4,156,527,241);tag(5,154,631,212)
+ // Five glass ridges, the shaded aisle and the two different street fronts.
+ box(292,334,392,330,'#e1dbc9')
+ for(let i=0;i<5;i++)glass(292+72*i,334,72,241)
+ box(437,486,70,88,'#4388a7');box(440,486,30,88,'#75b7ce')
+ for(let j=0;j<5;j++)box(438,488+j*19,68,2,'#d0edf3')
+ if(earlyShop){
+  box(292,575,110,45,ochre);box(297,580,100,18,'#d79e64')
+  for(let i=0;i<3;i++)box(299+i*32,604,27,12,paper)
+  for(let i=0;i<3;i++)tree(570+37*i,613,15)
+ }else{
+  box(292,575,392,45,'#ad7c54')
+  for(let i=0;i<5;i++)box(405+i*28,588,21,32,paper,[11,11,0,0])
+ }
+ tag(6,472,382,178);tag(7,472,519,243,'#18597c')
+ if(earlyShop)tag(8,398,633,212,ochre)
+ else{
+  tag(10,342,633,93);tag(8,472,633,154,ochre);tag(11,618,633,120)
+ }
+ // A cream Commer parked on Main Street, facing the house.
+ box(10,665,680,97,'#ded9cc',12)
+ for(let j=18;j<665;j+=51)box(j,710,28,5,paper)
+ box(327,676,74,32,ink,8);box(330,679,68,26,paper,5)
+ box(338,681,11,22,'#68898b',3);box(356,680,3,24,'#cab995')
+ label('Main Street',147,736,235,'#574d42','italic 31px Georgia')
+ tag(9,531,703,226)
+ for(const [name,a,b,w,h] of siteStops.slice(-2)){
+  box(a,b,w,h,ink,18);label(name,a+w/2,b+h/2,w-24,paper)
+ }
+ printedEarly=earlyShop
+}
+function drawSite(){
+ if(printedEarly!==earlyShop)printSite()
+ ctx.drawImage(sitePlan,0,0)
+ const focused=[...map.children].indexOf(document.activeElement)
+ if(focused>=0){
+  const [,a,b,w,h]=siteStops[focused]
+  ctx.strokeStyle='#bb582b';ctx.lineWidth=6;ctx.strokeRect(a,b,w,h)
+ }
+ ctx.translate(.24*x-10,.18*z+392)
+}
+// The old yard overlaps the modern kitchen. Give each entrance a target.
+const yardStops=[
+ [724,285,1204,588,109],[944,588,1204,657,109],[900,588,yardFlight.bottom,657,118],
+ [724,404,804,551,110],[864,356,1098,445,114]
+]
+function drawYard(){
+ const box=(x,z,w,d,col)=>{ctx.fillStyle=col;ctx.fillRect(x,z,w,d)}
+ const ink='#243c32',paper='#fffdf4',stone='#938671'
+ box(724,285,480,303,'#eee7d8')
+ box(944,588,260,69,'#eee7d8')
+ const {door,top,bottom,count}=yardFlight
+ box(900,588,door-900,69,'#c2dada')
+ box(835,285,13,247,'#9ca594')
+ for(let i=0;i<13;i++)box(837,290+i*18,9,8,paper)
+ box(730,405,64,146,stone)
+ for(let i=0;i<7;i++)box(733,468+12*i,58,9,paper)
+ box(door,590,bottom-door,64,stone)
+ const step=(bottom-top)/count
+ for(let i=0;i<count;i++)box(top+step*i,593,step-3,58,paper)
+ ctx.fillStyle=ink;ctx.textAlign='center';ctx.font='500 30px system-ui'
+ ctx.fillText('Back hall',838,634,137)
+ ctx.fillText('Nursery yard',1015,502)
+ ctx.fillText('Kitchen window',985,403,223)
+ for(const x of [600,638,676])for(const z of [511,587])box(x-10,z,20,14,stone)
+ box(579,524,118,64,stone);box(583,528,110,56,paper)
+ for(const x of [600,638,676])for(const z of [536,565])box(x-5,z,10,10,'#bb582b')
+}
+function draw(recordRoom){
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,700,880)
+ if(mapLevel===3){
+  if(!duncansOn){show(level);return}
+  drawSite();drawMarker(1);return
+ }
+ let [s,dx,dy]=layout()
+ ctx.setTransform(s,0,0,s,dx,dy)
+ for(let [i,[name,l,,,angle,a,b,c,d]] of activeRooms().entries())if(l==mapLevel&&roomVisible(i)){
+ if(name=='Lounge'){if(millenniumOn)b=518;else d=528}
+ if(name=='Dining area'&&millenniumOn){a=532;b=285;c=724}
+ if(name=='Front garden'){b=1116;d=1160;a=292;c=997}
+ if(name=='Rear garden'){b=-20;d=millenniumOn?280:76;a=292;c=997}
+ if(recordRoom)recordRoom(name,a,b,c,d)
+ ctx.fillStyle='#e4e9dc';ctx.fillRect(a+2,b+2,c-a-4,d-b-4)
+ ctx.fillStyle='#243c32';ctx.font='500 '+Math.min((recordRoom?29:23)/s,(c-a)*(recordRoom?1.8:1.65)/name.length)+'px system-ui';ctx.textAlign='center';ctx.fillText(name,(a+c)/2,duncansOn&&i===10?499:(b+d)/2+7)
+ }
+ if(duncansOn&&mapLevel===0)drawYard()
+ ctx.strokeStyle='#405548';ctx.lineWidth=4/s
+ for(let [a,b,c,d,h,mode] of walls)if(eraVisible(mode)&&h==[0,141,-91][mapLevel]){ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()}
+ if(level==mapLevel){
+ if(level===0&&z>1110)ctx.translate(0,1145-z)
+ if(level===0&&z<0)ctx.translate(0,30-z)
+ ctx.translate(x,z);drawMarker(s)
+ }
+}
+
+const $=id=>document.getElementById(id)
+const map=$('map'),ctx=map.getContext('2d'),era=$('decade'),form=document.querySelector('form')
+const floors=[...$('floors').children],kinds=[...$('kinds').children]
+const photos=[],regions=[],params=new URLSearchParams(location.search)
+let token=location.hash.slice(1),pin=null,place='',busy=false,id=crypto.randomUUID()
+const invite=/^[a-f0-9]{64}$/
+try{
+ if(invite.test(token))sessionStorage.setItem('mainStreetInvite',token)
+ else if(!token)token=sessionStorage.getItem('mainStreetInvite')
+}catch{}
+function select(group,i){
+ group.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+}
+function render(i){
+ duncansOn=era.value.startsWith('19')
+ earlyShop=era.value==='1960s'
+ millenniumOn=era.value==='2000s'
+ floors[3].hidden=!duncansOn
+ mapLevel=floors[i]&&!floors[i].hidden?i:0
+ select(floors,mapLevel)
+ siteStops[8].splice(1,3,earlyShop?291:391,565,earlyShop?392:163)
+ pin=null;place='';$('pin').hidden=true
+ regions.length=0
+ // A negative level disables the visitor marker on the shared drawing.
+ level=-1;x=z=0
+ draw((...bounds)=>regions.push(bounds))
+ if(mapLevel===3){
+  ctx.resetTransform()
+  ctx.clearRect(0,771,700,109)
+  ctx.fillStyle='#405548';ctx.font='500 26px system-ui';ctx.textAlign='center'
+  ctx.fillText('Tap anywhere on the site plan',350,825)
+ }
+ $('visit').href='/101-mainstreet?era='+era.value
+}
+function drawMarker(){}
+function edit(marked){
+ $('choose').hidden=$('where').hidden=marked
+ $('heading').hidden=$('summary').hidden=form.hidden=!marked
+ $('plan').toggleAttribute('data-marked',marked)
+ $('plan').hidden=marked&&!pin
+ $('plan').setAttribute('aria-label',marked?'Change spot':'Mark a spot on the plan')
+ $('period').textContent=era.value+' · '+floors[mapLevel].textContent
+ $('location').textContent=place||(pin?'Marked spot':'General note')
+ $('move').textContent=pin?'Change spot':'Choose a spot'
+ window.scrollTo(0,0)
+ if(marked)$('heading').focus({preventScroll:true})
+}
+function mark(u,v){
+ let a=null,b=null
+ if(mapLevel===3){
+  if(v>771)return
+  place=siteStops.slice(0,earlyShop?10:12).findLast(([,x,z,w,h])=>u>=x&&u<x+w&&v>=z&&v<z+h)?.[0]
+ }else{
+  const [s,dx,dy]=layout()
+  a=Math.round((u-dx)/s);b=Math.round((v-dy)/s)
+  const inside=(x,z,X,Z)=>a>=x&&a<=X&&b>=z&&b<=Z
+  place=regions.findLast(([, ...bounds])=>inside(...bounds))?.[0]
+  if(duncansOn&&mapLevel===0){
+   const yard=yardStops.findLast(bounds=>inside(...bounds))
+   if(yard)place=({109:'Nursery yard',110:'Back steps',114:'Kitchen window',118:'Hall steps'})[yard[4]]
+  }
+ }
+ pin=[u,v,a,b]
+ $('pin').hidden=false
+ $('pin').style.left=(u/7)+'%'
+ $('pin').style.top=(v/8.8)+'%'
+ edit(true)
+}
+$('plan').onclick=e=>{
+ if(busy)return
+ if(!form.hidden)return edit(false)
+ const r=map.getBoundingClientRect()
+ if(!e.detail)return mark(350,440)
+ mark(Math.round((e.clientX-r.left)*700/r.width),Math.round((e.clientY-r.top)*880/r.height))
+}
+$('move').onclick=()=>{if(!busy)edit(false)}
+$('skip').onclick=()=>{pin=null;place='';$('pin').hidden=true;edit(true)}
+era.onchange=()=>render(mapLevel)
+floors.forEach((b,i)=>b.onclick=()=>render(i))
+kinds.forEach((b,i)=>b.onclick=()=>{
+ select(kinds,i)
+ $('memory').placeholder=['The door used to be further along this wall…','I remember the colour of the curtains…','Who or what is in the photo?'][i]
+})
+function lock(on,message){
+ busy=on
+ for(const input of form.elements)input.disabled=on
+ $('send').textContent=on?message:'Send to Rory'
+ $('move').disabled=on
+}
+function preview(){
+ $('images').replaceChildren(...photos.map((url,i)=>{
+  const button=document.createElement('button'),img=new Image()
+  button.type='button';img.src=url;img.alt='Photo '+(i+1)
+  button.append(img,'Remove')
+  button.onclick=()=>{photos.splice(i,1);preview();$('status').textContent=''}
+  return button
+ }))
+ $('files').parentNode.hidden=photos.length===3
+}
+// Decode in sequence and export only resized JPEG pixels, without EXIF or filenames.
+async function copyPhoto(file){
+ const image=new Image(),canvas=document.createElement('canvas')
+ image.src=URL.createObjectURL(file)
+ try{
+  await image.decode()
+  let scale=Math.min(1,1600/Math.max(image.width,image.height))
+  for(let attempt=0;attempt<4;attempt++){
+   canvas.width=Math.max(1,Math.round(image.width*scale))
+   canvas.height=Math.max(1,Math.round(image.height*scale))
+   const c=canvas.getContext('2d')
+   c.fillStyle='white';c.fillRect(0,0,canvas.width,canvas.height)
+   c.drawImage(image,0,0,canvas.width,canvas.height)
+   const data=canvas.toDataURL('image/jpeg',.85)
+   if(data.startsWith('data:image/jpeg;')&&data.length<1500000)return data
+   scale*=.76
+  }
+  throw Error('Photo too large')
+ }finally{URL.revokeObjectURL(image.src);image.removeAttribute('src');canvas.width=canvas.height=1}
+}
+$('files').onchange=async e=>{
+ const files=[...e.target.files]
+ e.target.value=''
+ if(files.length+photos.length>3){$('status').textContent='Choose up to three photos in total.';return}
+ lock(true,'Preparing photos…')
+ $('status').textContent=''
+ try{
+  for(const file of files)photos.push(await copyPhoto(file))
+ }catch{$('status').textContent='A photo could not be added. Try a screenshot or a JPEG.'}
+ finally{preview();lock(false)}
+}
+form.onsubmit=async e=>{
+ e.preventDefault()
+ if(busy)return
+ const text=$('memory').value.trim()
+ if(!text&&!photos.length){$('status').textContent='Add a note or a photo first.';return}
+ const payload={era:era.value,floor:floors[mapLevel].textContent,place:place||'',pin,text,photos,
+  kind:kinds.find(b=>b.getAttribute('aria-pressed')==='true').textContent}
+ lock(true,'Sending…')
+ $('status').textContent=''
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000)
+ try{
+  const response=await fetch('https://mainstreet-notes-7b531.rory-party-appliances.workers.dev/notes/'+id,{
+   method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+   body:JSON.stringify(payload),signal:controller.signal,redirect:'error',credentials:'omit'
+  })
+  if(response.status===403||response.status===401){$('status').textContent='This link isn’t working. Ask Rory for a fresh link.';return}
+  if(!response.ok||(await response.json()).id!==id)throw Error()
+  id=crypto.randomUUID()
+  photos.length=0;preview();form.reset();select(kinds,0);$('memory').placeholder='The door used to be further along this wall…'
+  $('saved').hidden=false;$('compose').hidden=true;window.scrollTo(0,0)
+ }catch{$('status').textContent='Couldn’t confirm delivery. Your note is still here. Check your connection and try again.'}
+ finally{clearTimeout(timer);lock(false)}
+}
+$('another').onclick=()=>{$('saved').hidden=true;$('compose').hidden=false;render(mapLevel);edit(false)}
+window.onbeforeunload=e=>{if($('memory').value||photos.length||busy){e.preventDefault();e.returnValue=true}}
+if(invite.test(token)){
+ if([...era.options].some(o=>o.value===params.get('era')))era.value=params.get('era')
+ $('compose').hidden=false
+ render(Number(params.get('floor')))
+}else $('locked').hidden=false
+
+window.onhashchange=()=>{if(invite.test(location.hash.slice(1))&&location.hash.slice(1)!==token)location.reload()}
+
+</script>
+</html>
